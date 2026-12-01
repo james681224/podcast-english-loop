@@ -124,6 +124,7 @@
   </div>
   <div class="container" id="subs-view"></div>
   <div class="container hidden" id="chunks-view"></div>
+
   <script>
     var player = document.getElementById('player');
     var epSelect = document.getElementById('ep-select');
@@ -133,7 +134,6 @@
     var currentMode = 'both';
     var speeds = [1.0, 0.85, 0.75, 1.2];
     var speedIdx = 0;
-    // lockedRange 格式: { type: 'sub'|'chunk', index: number, start: number, end: number }
     var lockedRange = null;
 
     fetch('index.json?t=' + Date.now())
@@ -151,7 +151,6 @@
           epSelect.appendChild(opt);
         });
         loadEpisode(list.at(0).id);
-
       })
       .catch(function(err) {
         epSelect.innerHTML = '<option>' + err.message + '</option>';
@@ -181,7 +180,6 @@
       }
       var safeStart = Math.max(0, Number(start) || 0);
       var safeEnd = Number(end);
-      // 兼容舊資料：若語塊沒有 end 秒數，自動對齊包含該時間點的字幕句或加 5 秒
       if (!safeEnd || safeEnd <= safeStart) {
         var matchedSub = subtitles.find(function(s) { return safeStart >= s.start - 0.5 && safeStart <= s.end; });
         safeEnd = matchedSub ? matchedSub.end : Math.min(120, safeStart + 5);
@@ -232,8 +230,9 @@
         var t = player.currentTime;
         var idx = subtitles.findIndex(function(l) { return t >= l.start && t <= l.end; });
         if (idx === -1) idx = 0;
-        if (subtitles[idx]) {
-          setLock('sub', idx, subtitles[idx].start, subtitles[idx].end);
+        var target = subtitles.at(idx);
+        if (target) {
+          setLock('sub', idx, target.start, target.end);
         }
       }
     };
@@ -314,7 +313,8 @@
 
     function playChunkOnce(idx) {
       clearLock();
-      var c = chunksData[idx];
+      var c = chunksData.at(idx);
+      if (!c) return;
       var s = Number(c.start) || 0;
       var matched = subtitles.find(function(sub) { return s >= sub.start - 0.5 && s <= sub.end; });
       player.currentTime = matched ? matched.start : s;
@@ -322,7 +322,8 @@
     }
 
     function toggleChunkLoop(idx) {
-      var c = chunksData[idx];
+      var c = chunksData.at(idx);
+      if (!c) return;
       setLock('chunk', idx, c.start, c.end);
     }
 
@@ -364,7 +365,7 @@
       toast.style.display = 'flex';
       info.innerHTML = '🔊 <b>' + cleanWord + '</b>：查詢解釋中...';
 
-      fetch('https://translated.net' + encodeURIComponent(cleanWord) + '&langpair=en|zh-TW')
+      fetch('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(cleanWord) + '&langpair=en|zh-TW')
         .then(function(res) { return res.json(); })
         .then(function(json) {
           var zh = (json.responseData && json.responseData.translatedText) ? json.responseData.translatedText : '查無釋義';
@@ -403,3 +404,8 @@
       document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
       el.classList.add('active');
       document.getElementById('subs-view').classList.toggle('hidden', tab !== 'subs');
+      document.getElementById('chunks-view').classList.toggle('hidden', tab !== 'chunks');
+    }
+  </script>
+</body>
+</html>
