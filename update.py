@@ -1,6 +1,7 @@
 import os
 import json
 import time
+import shutil
 import subprocess
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -8,62 +9,72 @@ from google import genai
 from google.genai import types
 from pydantic import BaseModel
 
-# 1. 讀取 All Ears English 官方 RSS 抓最新公開單集
+MAX_EPISODES = 15
+os.makedirs("episodes", exist_ok=True)
+
+# 讀取舊目錄並自動繼承舊單集
+index_list = []
+if os.path.exists("index.json"):
+    with open("index.json", "r", encoding="utf-8") as f:
+        index_list = json.load(f)
+elif os.path.exists("data.json") and os.path.exists("audio.mp3"):
+    with open("data.json", "r", encoding="utf-8") as f:
+        old_data = json.load(f)
+    ep_id = "ep_initial"
+    shutil.move("audio.mp3", f"episodes/{ep_id}.mp3")
+    shutil.move("data.json", f"episodes/{ep_id}.json")
+    index_list.append({"id": ep_id, "title": old_data.get("title", "Episode 1")})
+
+existing_titles = {ep["title"] for ep in index_list}
+
+# 抓取最新未收錄集數
 RSS_URLS = [
     "https://" + "feeds.megaphone.fm/allearsenglish",
     "https://" + "podcasts.files.bbci.co.uk/p02pc9zn.rss",
     "https://" + "podcasts.files.bbci.co.uk/p02pc9tn.rss"
 ]
-
-HEADERS = {
-    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
-}
+HEADERS = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'}
 
 audio_url = None
 episode_title = ""
 
 for rss_url in RSS_URLS:
     try:
-        print(f"正在讀取 RSS：{rss_url}")
         req = urllib.request.Request(rss_url, headers=HEADERS)
-        xml_data = urllib.request.urlopen(req, timeout=15).read()
-        root = ET.fromstring(xml_data)
-
+        root = ET.fromstring(urllib.request.urlopen(req, timeout=15).read())
         for item in root.findall('./channel/item'):
-            title_el = item.find('title')
-            title = title_el.text.strip() if (title_el is not None and title_el.text) else ""
-            if "Quiz" in title or "subscribers" in title.lower():
+            t_el = item.find('title')
+            title = t_el.text.strip() if (t_el is not None and t_el.text) else ""
+            if not title or "Quiz" in title or "subscribers" in title.lower():
                 continue
-            enclosure = item.find('enclosure')
-            if enclosure is not None and enclosure.get('url'):
+            if title in existing_titles:
+                continue
+            enc = item.find('enclosure')
+            if enc is not None and enc.get('url'):
                 episode_title = title
-                audio_url = enclosure.get('url')
+                audio_url = enc.get('url')
                 break
         if audio_url:
             break
     except Exception as e:
-        print(f"切換下一個來源... ({e})")
+        print(f"略過來源: {e}")
 
 if not audio_url:
-    raise RuntimeError("無法取得公開音檔連結。")
+    print("目前無新集數需更新。")
+    with open("index.json", "w", encoding="utf-8") as f:
+        json.dump(index_list, f, ensure_ascii=False, indent=2)
+    exit(0)
+print(f"選中最新單集：{episode_title}")
+ep_id = f"ep_{int(time.time())}"
 
-print(f"成功選中單集：{episode_title}")
-
-# 2. 下載音檔並直接用 ffmpeg 截取精華 2 分鐘 (去掉封面圖片，只留純音訊，上傳更快)
-print("正在下載並切割 2 分鐘音檔...")
+# 下載並截取 2 分鐘 (從 150 秒處開始切，跳過開頭廣告)
 audio_req = urllib.request.Request(audio_url, headers=HEADERS)
-with urllib.request.urlopen(audio_req, timeout=30) as response, open("full_episode.mp3", "wb") as out_file:
-    out_file.write(response.read())
+with urllib.request.urlopen(audio_req, timeout=30) as resp, open("full.mp3", "wb") as out:
+    out.write(resp.read())
 
-subprocess.run([
-    "ffmpeg", "-y", "-ss", "90", "-t", "120",
-    "-i", "full_episode.mp3", "-vn", "-b:a", "64k", "audio.mp3"
-], check=True)
+subprocess.run(["ffmpeg", "-y", "-ss", "150", "-t", "120", "-i", "full.mp3", "-vn", "-b:a", "64k", f"episodes/{ep_id}.mp3"], check=True)
+os.remove("full.mp3")
 
-os.remove("full_episode.mp3")
-print("audio.mp3 切割完成！")
-
-# 3. 定義輸出資料結構
 class SubtitleLine(BaseModel):
     start: float
     end: float
@@ -81,51 +92,46 @@ class LessonData(BaseModel):
     subtitles: list[SubtitleLine]
     chunks: list[ChunkItem]
 
-# 4. 上傳音檔並透過「多模型備援」快速生成（關閉自動痴等重試，遇塞車立刻換下一個模型）
-client = genai.Client(
-    api_key=os.environ["GEMINI_API_KEY"],
-    http_options=types.HttpOptions(timeout=60000)
-)
-uploaded_file = client.files.upload(file="audio.mp3")
+client = genai.Client(api_key=os.environ["GEMINI_API_KEY"], http_options=types.HttpOptions(timeout=60000))
+uploaded = client.files.upload(file=f"episodes/{ep_id}.mp3")
 
-prompt = f"""
-這是一段 2 分鐘的英文 Podcast 節目（標題：{episode_title}）。
-請完成以下任務並輸出 JSON：
-1. subtitles：逐句聽寫每一句英文對話（en），給出精確開始秒數（start，從 0.0 開始）與結束秒數（end），附上自然流暢的繁體中文翻譯（zh）。
-2. chunks：挑選 10 個最道地、適合練習口說的「常用英文語塊」，附上繁體中文解釋（meaning）、一句實用英文例句（example），以及該語塊出現的開始秒數（start）。
-"""
+prompt = f"這是2分鐘英文Podcast（{episode_title}）。請輸出JSON：1.subtitles：逐句聽寫英文(en)、起訖秒數(start,end，從0.0算)、繁中翻譯(zh)。2.chunks：挑10個道地常用語塊(phrase)、繁中解釋(meaning)、實用英文例句(example)、出現開始秒數(start)。"
 
-# 動態取得帳號所有可用模型，依序嘗試直到成功
 all_models = [m.name.replace("models/", "") for m in client.models.list() if "gemini" in m.name.lower() and "flash" in m.name.lower()]
 priority = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3-flash-preview", "gemini-flash-latest"]
 candidates = [m for m in priority if m in all_models] + [m for m in all_models if m not in priority]
 
 response = None
-for model_name in candidates:
+for m_name in candidates:
     try:
-        print(f"嘗試使用模型：{model_name}...")
+        print(f"嘗試模型：{m_name}")
         response = client.models.generate_content(
-            model=model_name,
-            contents=[uploaded_file, prompt],
-            config={
-                "response_mime_type": "application/json",
-                "response_schema": LessonData,
-            },
+            model=m_name,
+            contents=[uploaded, prompt],
+            config={"response_mime_type": "application/json", "response_schema": LessonData}
         )
-        print(f"模型 {model_name} 生成成功！")
         break
     except Exception as e:
-        print(f"模型 {model_name} 暫時無法使用 ({e})，2 秒後自動切換下一個模型...")
+        print(f"切換模型... ({e})")
         time.sleep(2)
 
 if not response:
-    raise RuntimeError("所有備援模型目前皆忙線中，請稍後再試。")
+    raise RuntimeError("所有模型皆忙線")
 
-# 5. 存成 data.json
-result_json = json.loads(response.text)
-result_json["title"] = episode_title
+res_json = json.loads(response.text)
+res_json["title"] = episode_title
+with open(f"episodes/{ep_id}.json", "w", encoding="utf-8") as f:
+    json.dump(res_json, f, ensure_ascii=False, indent=2)
 
-with open("data.json", "w", encoding="utf-8") as f:
-    json.dump(result_json, f, ensure_ascii=False, indent=2)
+# 更新目錄並只保留最新 15 集
+index_list.insert(0, {"id": ep_id, "title": episode_title})
+while len(index_list) > MAX_EPISODES:
+    old = index_list.pop()
+    for ext in [".mp3", ".json"]:
+        p = f"episodes/{old['id']}{ext}"
+        if os.path.exists(p):
+            os.remove(p)
 
-print("data.json 生成成功！")
+with open("index.json", "w", encoding="utf-8") as f:
+    json.dump(index_list, f, ensure_ascii=False, indent=2)
+print("更新完成！")
