@@ -8,6 +8,8 @@
     :root {
       --primary: #2563eb;
       --primary-light: #eff6ff;
+      --amber: #d97706;
+      --amber-light: #fffbeb;
       --bg: #f8fafc;
       --card: #ffffff;
       --text: #1e293b;
@@ -41,23 +43,9 @@
       color: #0f172a;
       margin-bottom: 10px;
     }
-    audio {
-      width: 100%;
-      height: 38px;
-      margin-bottom: 8px;
-    }
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .btn-group {
-      display: flex;
-      gap: 4px;
-      flex-wrap: wrap;
-    }
+    audio { width: 100%; height: 38px; margin-bottom: 8px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
+    .btn-group { display: flex; gap: 4px; flex-wrap: wrap; }
     button {
       border: 1px solid #cbd5e1;
       background: #fff;
@@ -68,16 +56,8 @@
       font-weight: 600;
       cursor: pointer;
     }
-    button.active {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
-    }
-    button.single-active {
-      background: #d97706;
-      color: #fff;
-      border-color: #d97706;
-    }
+    button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    button.loop-on { background: var(--amber); color: #fff; border-color: var(--amber); }
     #word-toast {
       margin-top: 8px;
       padding: 8px 12px;
@@ -89,65 +69,30 @@
       align-items: center;
       justify-content: space-between;
     }
-    .tabs {
-      display: flex;
-      margin: 12px 16px 0;
-      background: #e2e8f0;
-      padding: 4px;
-      border-radius: 10px;
-    }
-    .tab {
-      flex: 1;
-      text-align: center;
-      padding: 8px;
-      border-radius: 8px;
-      font-weight: 700;
-      font-size: 14px;
-      cursor: pointer;
-      color: #475569;
-    }
-    .tab.active {
-      background: #fff;
-      color: var(--primary);
-      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-    }
-    .container {
-      max-width: 720px;
-      margin: 0 auto;
-      padding: 12px 16px;
-    }
-    .sub-line {
+    .tabs { display: flex; margin: 12px 16px 0; background: #e2e8f0; padding: 4px; border-radius: 10px; }
+    .tab { flex: 1; text-align: center; padding: 8px; border-radius: 8px; font-weight: 700; font-size: 14px; cursor: pointer; color: #475569; }
+    .tab.active { background: #fff; color: var(--primary); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .container { max-width: 720px; margin: 0 auto; padding: 12px 16px; }
+    .sub-line, .chunk-card {
       background: var(--card);
       padding: 14px;
       border-radius: 12px;
       margin-bottom: 10px;
       border: 2px solid transparent;
-      cursor: pointer;
       box-shadow: 0 1px 3px rgba(0,0,0,0.03);
     }
-    .sub-line.active {
-      border-color: var(--primary);
-      background: var(--primary-light);
-    }
-    .sub-line.single-locked {
-      border-color: #d97706;
-      background: #fffbeb;
-    }
-    .en-text { font-size: 17px; line-height: 1.6; font-weight: 600; margin-bottom: 6px; }
+    .sub-line { cursor: pointer; }
+    .sub-line.active { border-color: var(--primary); background: var(--primary-light); }
+    .sub-line.locked, .chunk-card.locked { border-color: var(--amber); background: var(--amber-light); }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
+    .en-text { font-size: 17px; line-height: 1.6; font-weight: 600; flex: 1; }
     .word { display: inline-block; padding: 0 2px; border-radius: 4px; }
     .word:hover, .word:active { background: #fde047; color: #000; }
     .zh-text { font-size: 14px; color: var(--muted); line-height: 1.5; }
     .hidden { display: none !important; }
-    .chunk-card {
-      background: var(--card);
-      padding: 16px;
-      border-radius: 12px;
-      margin-bottom: 12px;
-      border-left: 4px solid var(--primary);
-      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
-    }
-    .chunk-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; }
-    .chunk-phrase { font-size: 18px; font-weight: 700; color: var(--primary); }
+    .chunk-card { border-left: 4px solid var(--primary); }
+    .chunk-phrase { font-size: 18px; font-weight: 700; color: var(--primary); flex: 1; }
+    .chunk-btns { display: flex; gap: 4px; flex-shrink: 0; }
     .chunk-meaning { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
     .chunk-example { font-size: 14px; color: #475569; background: #f1f5f9; padding: 8px 10px; border-radius: 8px; }
   </style>
@@ -165,7 +110,7 @@
       </div>
       <div class="btn-group">
         <button id="speed-btn">1.0x</button>
-        <button id="single-btn">🔁 整段循環</button>
+        <button id="global-loop-btn">🔁 整段循環</button>
       </div>
     </div>
     <div id="word-toast">
@@ -182,12 +127,14 @@
   <script>
     var player = document.getElementById('player');
     var epSelect = document.getElementById('ep-select');
-    var singleBtn = document.getElementById('single-btn');
+    var globalLoopBtn = document.getElementById('global-loop-btn');
     var subtitles = [];
+    var chunksData = [];
     var currentMode = 'both';
     var speeds = [1.0, 0.85, 0.75, 1.2];
     var speedIdx = 0;
-    var singleLoopIdx = -1;
+    // lockedRange 格式: { type: 'sub'|'chunk', index: number, start: number, end: number }
+    var lockedRange = null;
 
     fetch('index.json?t=' + Date.now())
       .then(function(r) {
@@ -203,7 +150,7 @@
           opt.textContent = ep.title;
           epSelect.appendChild(opt);
         });
-        loadEpisode(list[0].id);
+        loadEpisode(list.id);
       })
       .catch(function(err) {
         epSelect.innerHTML = '<option>' + err.message + '</option>';
@@ -214,17 +161,81 @@
     };
 
     function loadEpisode(epId) {
-      singleLoopIdx = -1;
-      updateSingleBtnUI();
+      clearLock();
       player.src = 'episodes/' + epId + '.mp3';
       fetch('episodes/' + epId + '.json?t=' + Date.now())
         .then(function(r) { return r.json(); })
         .then(function(data) {
           subtitles = data.subtitles || [];
+          chunksData = data.chunks || [];
           renderSubtitles();
-          renderChunks(data.chunks || []);
+          renderChunks();
         });
     }
+
+    function setLock(type, idx, start, end) {
+      if (lockedRange && lockedRange.type === type && lockedRange.index === idx) {
+        clearLock();
+        return;
+      }
+      var safeStart = Math.max(0, Number(start) || 0);
+      var safeEnd = Number(end);
+      // 兼容舊資料：若語塊沒有 end 秒數，自動對齊包含該時間點的字幕句或加 5 秒
+      if (!safeEnd || safeEnd <= safeStart) {
+        var matchedSub = subtitles.find(function(s) { return safeStart >= s.start - 0.5 && safeStart <= s.end; });
+        safeEnd = matchedSub ? matchedSub.end : Math.min(120, safeStart + 5);
+      }
+      lockedRange = { type: type, index: idx, start: safeStart, end: safeEnd };
+      updateLockUI();
+      player.currentTime = safeStart;
+      player.play();
+    }
+
+    function clearLock() {
+      lockedRange = null;
+      updateLockUI();
+    }
+
+    function updateLockUI() {
+      document.querySelectorAll('.sub-line').forEach(function(el, i) {
+        var isLocked = lockedRange && lockedRange.type === 'sub' && lockedRange.index === i;
+        el.classList.toggle('locked', !!isLocked);
+        var btn = el.querySelector('.sub-loop-btn');
+        if (btn) {
+          btn.classList.toggle('loop-on', !!isLocked);
+          btn.textContent = isLocked ? '🎯 重複中' : '🔁 單句';
+        }
+      });
+      document.querySelectorAll('.chunk-card').forEach(function(el, i) {
+        var isLocked = lockedRange && lockedRange.type === 'chunk' && lockedRange.index === i;
+        el.classList.toggle('locked', !!isLocked);
+        var btn = el.querySelector('.chunk-loop-btn');
+        if (btn) {
+          btn.classList.toggle('loop-on', !!isLocked);
+          btn.textContent = isLocked ? '🎯 重複中' : '🔁 重複';
+        }
+      });
+      if (lockedRange) {
+        globalLoopBtn.classList.add('loop-on');
+        globalLoopBtn.textContent = '✕ 解除單句';
+      } else {
+        globalLoopBtn.classList.remove('loop-on');
+        globalLoopBtn.textContent = '🔁 整段循環';
+      }
+    }
+
+    globalLoopBtn.onclick = function() {
+      if (lockedRange) {
+        clearLock();
+      } else {
+        var t = player.currentTime;
+        var idx = subtitles.findIndex(function(l) { return t >= l.start && t <= l.end; });
+        if (idx === -1) idx = 0;
+        if (subtitles[idx]) {
+          setLock('sub', idx, subtitles[idx].start, subtitles[idx].end);
+        }
+      }
+    };
 
     function renderSubtitles() {
       var container = document.getElementById('subs-view');
@@ -234,15 +245,15 @@
         div.className = 'sub-line';
         div.id = 'sub-' + idx;
         div.onclick = function(e) {
-          if (!e.target.classList.contains('word')) {
-            if (singleLoopIdx !== -1) {
-              singleLoopIdx = idx;
-              updateSingleBtnUI();
-            }
+          if (!e.target.classList.contains('word') && !e.target.classList.contains('sub-loop-btn')) {
+            if (lockedRange) clearLock();
             player.currentTime = Number(line.start) || 0;
             player.play();
           }
         };
+
+        var topDiv = document.createElement('div');
+        topDiv.className = 'card-top';
 
         var enDiv = document.createElement('div');
         enDiv.className = 'en-text';
@@ -257,28 +268,42 @@
           enDiv.appendChild(span);
         });
 
+        var loopBtn = document.createElement('button');
+        loopBtn.className = 'sub-loop-btn';
+        loopBtn.textContent = '🔁 單句';
+        loopBtn.onclick = function(e) {
+          e.stopPropagation();
+          setLock('sub', idx, line.start, line.end);
+        };
+
+        topDiv.appendChild(enDiv);
+        topDiv.appendChild(loopBtn);
+
         var zhDiv = document.createElement('div');
         zhDiv.className = 'zh-text';
         zhDiv.textContent = line.zh || '';
 
-        div.appendChild(enDiv);
+        div.appendChild(topDiv);
         div.appendChild(zhDiv);
         container.appendChild(div);
       });
       applySubtitleMode();
     }
 
-    function renderChunks(chunks) {
+    function renderChunks() {
       var container = document.getElementById('chunks-view');
       container.innerHTML = '';
-      chunks.forEach(function(c, i) {
+      chunksData.forEach(function(c, i) {
         var card = document.createElement('div');
         card.className = 'chunk-card';
         var sec = Math.floor(Number(c.start) || 0);
         card.innerHTML =
-          '<div class="chunk-header">' +
+          '<div class="card-top">' +
             '<span class="chunk-phrase">' + (i + 1) + '. ' + (c.phrase || '') + '</span>' +
-            '<button onclick="jumpTo(' + (Number(c.start) || 0) + ')">▶ 聽原音 (' + sec + 's)</button>' +
+            '<div class="chunk-btns">' +
+              '<button onclick="playChunkOnce(' + i + ')">▶ 聽 (' + sec + 's)</button>' +
+              '<button class="chunk-loop-btn" onclick="toggleChunkLoop(' + i + ')">🔁 重複</button>' +
+            '</div>' +
           '</div>' +
           '<div class="chunk-meaning">' + (c.meaning || '') + '</div>' +
           '<div class="chunk-example">例句：' + (c.example || '') + '</div>';
@@ -286,43 +311,25 @@
       });
     }
 
-    function jumpTo(sec) {
-      singleLoopIdx = -1;
-      updateSingleBtnUI();
-      player.currentTime = sec;
+    function playChunkOnce(idx) {
+      clearLock();
+      var c = chunksData[idx];
+      var s = Number(c.start) || 0;
+      var matched = subtitles.find(function(sub) { return s >= sub.start - 0.5 && s <= sub.end; });
+      player.currentTime = matched ? matched.start : s;
       player.play();
     }
 
-    singleBtn.onclick = function() {
-      if (singleLoopIdx === -1) {
-        var t = player.currentTime;
-        var found = subtitles.findIndex(function(l) { return t >= l.start && t <= l.end; });
-        singleLoopIdx = found !== -1 ? found : 0;
-      } else {
-        singleLoopIdx = -1;
-      }
-      updateSingleBtnUI();
-    };
-
-    function updateSingleBtnUI() {
-      document.querySelectorAll('.sub-line').forEach(function(el, idx) {
-        el.classList.toggle('single-locked', idx === singleLoopIdx);
-      });
-      if (singleLoopIdx !== -1) {
-        singleBtn.classList.add('single-active');
-        singleBtn.textContent = '🎯 單句重複中';
-      } else {
-        singleBtn.classList.remove('single-active');
-        singleBtn.textContent = '🔁 整段循環';
-      }
+    function toggleChunkLoop(idx) {
+      var c = chunksData[idx];
+      setLock('chunk', idx, c.start, c.end);
     }
 
     player.addEventListener('timeupdate', function() {
       var t = player.currentTime;
-      if (singleLoopIdx !== -1 && subtitles[singleLoopIdx]) {
-        var target = subtitles[singleLoopIdx];
-        if (t >= target.end || t < target.start - 0.5) {
-          player.currentTime = target.start;
+      if (lockedRange) {
+        if (t >= lockedRange.end || t < lockedRange.start - 0.3) {
+          player.currentTime = lockedRange.start;
           return;
         }
       }
@@ -332,7 +339,9 @@
         if (t >= line.start && t <= line.end) {
           if (!el.classList.contains('active')) {
             el.classList.add('active');
-            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            if (!lockedRange) {
+              el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
           }
         } else {
           el.classList.remove('active');
@@ -393,8 +402,3 @@
       document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
       el.classList.add('active');
       document.getElementById('subs-view').classList.toggle('hidden', tab !== 'subs');
-      document.getElementById('chunks-view').classList.toggle('hidden', tab !== 'chunks');
-    }
-  </script>
-</body>
-</html>
