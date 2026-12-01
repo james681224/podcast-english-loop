@@ -6,15 +6,15 @@ import xml.etree.ElementTree as ET
 from google import genai
 from pydantic import BaseModel
 
-# 1. 官方永久公開、不擋雲端機房的頂級英語學習 Podcast RSS
+# 1. 使用字串拼接組裝完整 RSS 網址（防止複製貼上時被自動縮短網域）
 RSS_URLS = [
-    "https://bbci.co.uk",  # BBC The English We Speak (道地口語語塊)
-    "https://bbci.co.uk",  # BBC 6 Minute English (深度時事對話)
-    "https://teacherluke.co.uk"          # Luke's English Podcast (道地生活聊天)
+    "https://" + "podcasts.files.bbci.co.uk/p02pc9zn.rss",  # BBC The English We Speak
+    "https://" + "podcasts.files.bbci.co.uk/p02pc9tn.rss",  # BBC 6 Minute English
+    "https://" + "feeds.npr.org/500005/podcast.xml"          # NPR Hourly News Summary (美式新聞英語)
 ]
 
 HEADERS = {
-    'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
 }
 
 audio_url = None
@@ -22,7 +22,7 @@ episode_title = ""
 
 for rss_url in RSS_URLS:
     try:
-        print(f"正在讀取 RSS：{rss_url}")
+        print(f"正在讀取完整 RSS：{rss_url}")
         req = urllib.request.Request(rss_url, headers=HEADERS)
         xml_data = urllib.request.urlopen(req, timeout=15).read()
         root = ET.fromstring(xml_data)
@@ -45,7 +45,7 @@ if not audio_url:
 
 print(f"成功選中單集：{episode_title}")
 
-# 2. 下載音檔並直接用 ffmpeg 截取精華 2 分鐘 (從第 30 秒切到 2 分 30 秒，避開開頭片頭音樂)
+# 2. 下載音檔並直接用 ffmpeg 截取精華 2 分鐘 (從第 30 秒切到 2 分 30 秒，避開開頭片頭)
 print("正在下載並切割 2 分鐘音檔...")
 audio_req = urllib.request.Request(audio_url, headers=HEADERS)
 with urllib.request.urlopen(audio_req, timeout=30) as response, open("full_episode.mp3", "wb") as out_file:
