@@ -23,24 +23,28 @@
     }
     .header {
       background: var(--card);
-      padding: 16px;
+      padding: 14px 16px;
       border-bottom: 1px solid #e2e8f0;
       position: sticky;
       top: 0;
       z-index: 20;
       box-shadow: 0 2px 8px rgba(0,0,0,0.04);
     }
-    .title {
-      font-size: 16px;
+    .ep-select {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      font-size: 14px;
       font-weight: 700;
-      margin: 0 0 10px 0;
-      line-height: 1.4;
+      background: #f1f5f9;
       color: #0f172a;
+      margin-bottom: 10px;
     }
     audio {
       width: 100%;
-      height: 40px;
-      margin-bottom: 10px;
+      height: 38px;
+      margin-bottom: 8px;
     }
     .controls {
       display: flex;
@@ -58,9 +62,9 @@
       border: 1px solid #cbd5e1;
       background: #fff;
       color: #334155;
-      padding: 6px 10px;
+      padding: 6px 9px;
       border-radius: 8px;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
     }
@@ -69,9 +73,14 @@
       color: #fff;
       border-color: var(--primary);
     }
+    button.single-active {
+      background: #d97706;
+      color: #fff;
+      border-color: #d97706;
+    }
     #word-toast {
-      margin-top: 10px;
-      padding: 10px 12px;
+      margin-top: 8px;
+      padding: 8px 12px;
       background: #fef9c3;
       border: 1px solid #fde047;
       border-radius: 8px;
@@ -82,7 +91,7 @@
     }
     .tabs {
       display: flex;
-      margin: 14px 16px 0;
+      margin: 12px 16px 0;
       background: #e2e8f0;
       padding: 4px;
       border-radius: 10px;
@@ -120,26 +129,14 @@
       border-color: var(--primary);
       background: var(--primary-light);
     }
-    .en-text {
-      font-size: 17px;
-      line-height: 1.6;
-      font-weight: 600;
-      margin-bottom: 6px;
+    .sub-line.single-locked {
+      border-color: #d97706;
+      background: #fffbeb;
     }
-    .word {
-      display: inline-block;
-      padding: 0 2px;
-      border-radius: 4px;
-    }
-    .word:hover, .word:active {
-      background: #fde047;
-      color: #000;
-    }
-    .zh-text {
-      font-size: 14px;
-      color: var(--muted);
-      line-height: 1.5;
-    }
+    .en-text { font-size: 17px; line-height: 1.6; font-weight: 600; margin-bottom: 6px; }
+    .word { display: inline-block; padding: 0 2px; border-radius: 4px; }
+    .word:hover, .word:active { background: #fde047; color: #000; }
+    .zh-text { font-size: 14px; color: var(--muted); line-height: 1.5; }
     .hidden { display: none !important; }
     .chunk-card {
       background: var(--card);
@@ -149,38 +146,16 @@
       border-left: 4px solid var(--primary);
       box-shadow: 0 1px 4px rgba(0,0,0,0.04);
     }
-    .chunk-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 6px;
-      gap: 8px;
-    }
-    .chunk-phrase {
-      font-size: 18px;
-      font-weight: 700;
-      color: var(--primary);
-    }
-    .chunk-meaning {
-      font-size: 15px;
-      font-weight: 600;
-      margin-bottom: 6px;
-    }
-    .chunk-example {
-      font-size: 14px;
-      color: #475569;
-      background: #f1f5f9;
-      padding: 8px 10px;
-      border-radius: 8px;
-    }
+    .chunk-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; gap: 8px; }
+    .chunk-phrase { font-size: 18px; font-weight: 700; color: var(--primary); }
+    .chunk-meaning { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+    .chunk-example { font-size: 14px; color: #475569; background: #f1f5f9; padding: 8px 10px; border-radius: 8px; }
   </style>
 </head>
 <body>
-
   <div class="header">
-    <div class="title" id="ep-title">準備載入課程...</div>
-    <audio id="player" controls loop src="audio.mp3"></audio>
-
+    <select id="ep-select" class="ep-select"><option>載入課程目錄中...</option></select>
+    <audio id="player" controls loop></audio>
     <div class="controls">
       <div class="btn-group" id="mode-btns">
         <button class="active" data-mode="both">中英</button>
@@ -190,54 +165,66 @@
       </div>
       <div class="btn-group">
         <button id="speed-btn">1.0x</button>
-        <button id="loop-btn" class="active">🔁 循環開</button>
+        <button id="single-btn">🔁 整段循環</button>
       </div>
     </div>
-
     <div id="word-toast">
       <span id="word-info">點擊單字可聽發音與查詢</span>
       <button onclick="document.getElementById('word-toast').style.display='none'">✕</button>
     </div>
   </div>
-
   <div class="tabs">
     <div class="tab active" onclick="switchTab('subs', this)">🎧 同步字幕跟讀</div>
     <div class="tab" onclick="switchTab('chunks', this)">💡 10 個常用語塊</div>
   </div>
-
   <div class="container" id="subs-view"></div>
   <div class="container hidden" id="chunks-view"></div>
-
   <script>
-    var titleEl = document.getElementById('ep-title');
     var player = document.getElementById('player');
+    var epSelect = document.getElementById('ep-select');
+    var singleBtn = document.getElementById('single-btn');
     var subtitles = [];
     var currentMode = 'both';
     var speeds = [1.0, 0.85, 0.75, 1.2];
     var speedIdx = 0;
+    var singleLoopIdx = -1;
 
-    titleEl.textContent = '正在讀取 data.json...';
-
-    fetch('data.json?t=' + Date.now())
+    fetch('index.json?t=' + Date.now())
       .then(function(r) {
-        if (!r.ok) {
-          throw new Error('找不到 data.json (HTTP ' + r.status + ')');
-        }
+        if (!r.ok) throw new Error('請先執行 Actions 更新目錄');
         return r.json();
       })
-      .then(function(data) {
-        titleEl.textContent = data.title || '每日 2 分鐘英語聽說';
-        subtitles = Array.isArray(data.subtitles) ? data.subtitles : [];
-        var chunks = Array.isArray(data.chunks) ? data.chunks : [];
-        if (subtitles.length === 0) {
-          titleEl.textContent += ' (注意：字幕陣列為空)';
-        }
-        renderSubtitles();
-        renderChunks(chunks);
+      .then(function(list) {
+        if (!list || list.length === 0) throw new Error('目前尚無課程資料');
+        epSelect.innerHTML = '';
+        list.forEach(function(ep) {
+          var opt = document.createElement('option');
+          opt.value = ep.id;
+          opt.textContent = ep.title;
+          epSelect.appendChild(opt);
+        });
+        loadEpisode(list[0].id);
       })
       .catch(function(err) {
-        titleEl.textContent = '讀取失敗：' + err.message;
+        epSelect.innerHTML = '<option>' + err.message + '</option>';
       });
+
+    epSelect.onchange = function() {
+      loadEpisode(this.value);
+    };
+
+    function loadEpisode(epId) {
+      singleLoopIdx = -1;
+      updateSingleBtnUI();
+      player.src = 'episodes/' + epId + '.mp3';
+      fetch('episodes/' + epId + '.json?t=' + Date.now())
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          subtitles = data.subtitles || [];
+          renderSubtitles();
+          renderChunks(data.chunks || []);
+        });
+    }
 
     function renderSubtitles() {
       var container = document.getElementById('subs-view');
@@ -248,6 +235,10 @@
         div.id = 'sub-' + idx;
         div.onclick = function(e) {
           if (!e.target.classList.contains('word')) {
+            if (singleLoopIdx !== -1) {
+              singleLoopIdx = idx;
+              updateSingleBtnUI();
+            }
             player.currentTime = Number(line.start) || 0;
             player.play();
           }
@@ -255,8 +246,7 @@
 
         var enDiv = document.createElement('div');
         enDiv.className = 'en-text';
-        var words = String(line.en || '').split(/\s+/);
-        words.forEach(function(w) {
+        String(line.en || '').split(/\s+/).forEach(function(w) {
           var span = document.createElement('span');
           span.className = 'word';
           span.textContent = w + ' ';
@@ -297,12 +287,45 @@
     }
 
     function jumpTo(sec) {
+      singleLoopIdx = -1;
+      updateSingleBtnUI();
       player.currentTime = sec;
       player.play();
     }
 
+    singleBtn.onclick = function() {
+      if (singleLoopIdx === -1) {
+        var t = player.currentTime;
+        var found = subtitles.findIndex(function(l) { return t >= l.start && t <= l.end; });
+        singleLoopIdx = found !== -1 ? found : 0;
+      } else {
+        singleLoopIdx = -1;
+      }
+      updateSingleBtnUI();
+    };
+
+    function updateSingleBtnUI() {
+      document.querySelectorAll('.sub-line').forEach(function(el, idx) {
+        el.classList.toggle('single-locked', idx === singleLoopIdx);
+      });
+      if (singleLoopIdx !== -1) {
+        singleBtn.classList.add('single-active');
+        singleBtn.textContent = '🎯 單句重複中';
+      } else {
+        singleBtn.classList.remove('single-active');
+        singleBtn.textContent = '🔁 整段循環';
+      }
+    }
+
     player.addEventListener('timeupdate', function() {
       var t = player.currentTime;
+      if (singleLoopIdx !== -1 && subtitles[singleLoopIdx]) {
+        var target = subtitles[singleLoopIdx];
+        if (t >= target.end || t < target.start - 0.5) {
+          player.currentTime = target.start;
+          return;
+        }
+      }
       subtitles.forEach(function(line, idx) {
         var el = document.getElementById('sub-' + idx);
         if (!el) return;
@@ -320,7 +343,6 @@
     function lookupAndSpeak(rawWord) {
       var cleanWord = rawWord.replace(/[^a-zA-Z'-]/g, '');
       if (!cleanWord) return;
-
       window.speechSynthesis.cancel();
       var utter = new SpeechSynthesisUtterance(cleanWord);
       utter.lang = 'en-US';
@@ -332,7 +354,7 @@
       toast.style.display = 'flex';
       info.innerHTML = '🔊 <b>' + cleanWord + '</b>：查詢解釋中...';
 
-      fetch('https://api.mymemory.translated.net/get?q=' + encodeURIComponent(cleanWord) + '&langpair=en|zh-TW')
+      fetch('https://translated.net' + encodeURIComponent(cleanWord) + '&langpair=en|zh-TW')
         .then(function(res) { return res.json(); })
         .then(function(json) {
           var zh = (json.responseData && json.responseData.translatedText) ? json.responseData.translatedText : '查無釋義';
@@ -365,12 +387,6 @@
       speedIdx = (speedIdx + 1) % speeds.length;
       player.playbackRate = speeds[speedIdx];
       this.textContent = speeds[speedIdx] + 'x';
-    };
-
-    document.getElementById('loop-btn').onclick = function() {
-      player.loop = !player.loop;
-      this.classList.toggle('active', player.loop);
-      this.textContent = player.loop ? '🔁 循環開' : '➡️ 單次播';
     };
 
     function switchTab(tab, el) {
