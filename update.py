@@ -8,9 +8,9 @@ from pydantic import BaseModel
 
 # 1. 使用字串拼接組裝完整 RSS 網址（防止複製貼上時被自動縮短網域）
 RSS_URLS = [
-    "https://" + "podcasts.files.bbci.co.uk/p02pc9zn.rss",  # BBC The English We Speak
-    "https://" + "podcasts.files.bbci.co.uk/p02pc9tn.rss",  # BBC 6 Minute English
-    "https://" + "feeds.npr.org/500005/podcast.xml"          # NPR Hourly News Summary (美式新聞英語)
+    "https://" + "feeds.megaphone.fm/allearsenglish",          # All Ears English
+    "https://" + "podcasts.files.bbci.co.uk/p02pc9zn.rss",     # BBC The English We Speak
+    "https://" + "podcasts.files.bbci.co.uk/p02pc9tn.rss"      # BBC 6 Minute English
 ]
 
 HEADERS = {
@@ -30,6 +30,8 @@ for rss_url in RSS_URLS:
         for item in root.findall('./channel/item'):
             title_el = item.find('title')
             title = title_el.text.strip() if (title_el is not None and title_el.text) else ""
+            if "Quiz" in title or "subscribers" in title.lower():
+                continue
             enclosure = item.find('enclosure')
             if enclosure is not None and enclosure.get('url'):
                 episode_title = title
@@ -45,21 +47,21 @@ if not audio_url:
 
 print(f"成功選中單集：{episode_title}")
 
-# 2. 下載音檔並直接用 ffmpeg 截取精華 2 分鐘 (從第 30 秒切到 2 分 30 秒，避開開頭片頭)
+# 2. 下載音檔並直接用 ffmpeg 截取精華 2 分鐘 (從第 90 秒切到 210 秒，避開開頭片頭)
 print("正在下載並切割 2 分鐘音檔...")
 audio_req = urllib.request.Request(audio_url, headers=HEADERS)
 with urllib.request.urlopen(audio_req, timeout=30) as response, open("full_episode.mp3", "wb") as out_file:
     out_file.write(response.read())
 
 subprocess.run([
-    "ffmpeg", "-y", "-ss", "30", "-t", "120",
+    "ffmpeg", "-y", "-ss", "90", "-t", "120",
     "-i", "full_episode.mp3", "-b:a", "96k", "audio.mp3"
 ], check=True)
 
-os.remove("full_episode.mp3")  # 刪除原檔節省空間
+os.remove("full_episode.mp3")
 print("audio.mp3 切割完成！")
 
-# 3. 定義輸出資料結構，讓 Gemini 一次產出時間軸字幕、中文翻譯與 10 個語塊
+# 3. 定義輸出資料結構
 class SubtitleLine(BaseModel):
     start: float
     end: float
@@ -77,9 +79,25 @@ class LessonData(BaseModel):
     subtitles: list[SubtitleLine]
     chunks: list[ChunkItem]
 
-# 4. 上傳音檔給 Gemini 2.5 Flash 進行聽寫與教學整理
-print("正在呼叫 Gemini 進行語音轉錄與語塊整理...")
+# 4. 自動向帳號查詢目前可用的 Flash 模型，並進行聽寫與教學整理
 client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+
+selected_model = "gemini-3-flash-preview"
+try:
+    available_models = [m.name.replace("models/", "") for m in client.models.list() if "flash" in m.name.lower()]
+    print(f"帳號可用 Flash 模型清單：{available_models}")
+    # 優先挑選 3.x 或最新的 flash 模型
+    for candidate in ["gemini-3-flash-preview", "gemini-3.0-flash", "gemini-2.5-flash-preview-09-2025", "gemini-flash-latest"]:
+        if candidate in available_models:
+            selected_model = candidate
+            break
+    else:
+        if available_models:
+            selected_model = available_models[-1]
+except Exception as e:
+    print(f"查詢模型清單略過，使用預設值：{e}")
+
+print(f"正式使用模型：{selected_model}，正在處理音檔...")
 uploaded_file = client.files.upload(file="audio.mp3")
 
 prompt = f"""
@@ -90,7 +108,7 @@ prompt = f"""
 """
 
 response = client.models.generate_content(
-    model="gemini-3.0-flash",
+    model=selected_model,
     contents=[uploaded_file, prompt],
     config={
         "response_mime_type": "application/json",
