@@ -150,7 +150,8 @@
           opt.textContent = ep.title;
           epSelect.appendChild(opt);
         });
-        loadEpisode(list.id);
+        loadEpisode(list.at(0).id);
+
       })
       .catch(function(err) {
         epSelect.innerHTML = '<option>' + err.message + '</option>';
