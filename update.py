@@ -12,7 +12,6 @@ from pydantic import BaseModel
 MAX_EPISODES = 15
 os.makedirs("episodes", exist_ok=True)
 
-# 讀取舊目錄並自動繼承舊單集
 index_list = []
 if os.path.exists("index.json"):
     with open("index.json", "r", encoding="utf-8") as f:
@@ -27,7 +26,6 @@ elif os.path.exists("data.json") and os.path.exists("audio.mp3"):
 
 existing_titles = {ep["title"] for ep in index_list}
 
-# 抓取最新未收錄集數
 RSS_URLS = [
     "https://" + "feeds.megaphone.fm/allearsenglish",
     "https://" + "podcasts.files.bbci.co.uk/p02pc9zn.rss",
@@ -45,9 +43,7 @@ for rss_url in RSS_URLS:
         for item in root.findall('./channel/item'):
             t_el = item.find('title')
             title = t_el.text.strip() if (t_el is not None and t_el.text) else ""
-            if not title or "Quiz" in title or "subscribers" in title.lower():
-                continue
-            if title in existing_titles:
+            if not title or "Quiz" in title or "subscribers" in title.lower() or title in existing_titles:
                 continue
             enc = item.find('enclosure')
             if enc is not None and enc.get('url'):
@@ -61,13 +57,11 @@ for rss_url in RSS_URLS:
 
 if not audio_url:
     print("目前無新集數需更新。")
-    with open("index.json", "w", encoding="utf-8") as f:
-        json.dump(index_list, f, ensure_ascii=False, indent=2)
     exit(0)
+
 print(f"選中最新單集：{episode_title}")
 ep_id = f"ep_{int(time.time())}"
 
-# 下載並截取 2 分鐘 (從 150 秒處開始切，跳過開頭廣告)
 audio_req = urllib.request.Request(audio_url, headers=HEADERS)
 with urllib.request.urlopen(audio_req, timeout=30) as resp, open("full.mp3", "wb") as out:
     out.write(resp.read())
@@ -86,25 +80,26 @@ class ChunkItem(BaseModel):
     meaning: str
     example: str
     start: float
+    end: float
 
 class LessonData(BaseModel):
     title: str
     subtitles: list[SubtitleLine]
     chunks: list[ChunkItem]
 
-client = genai.Client(api_key=os.environ["GEMINI_API_KEY"], http_options=types.HttpOptions(timeout=60000))
+client = genai.Client(api_key=os.environ["GEMINI_API_KEY"], http_options=types.HttpOptions(timeout=90000))
 uploaded = client.files.upload(file=f"episodes/{ep_id}.mp3")
 
-prompt = f"這是2分鐘英文Podcast（{episode_title}）。請輸出JSON：1.subtitles：逐句聽寫英文(en)、起訖秒數(start,end，從0.0算)、繁中翻譯(zh)。2.chunks：挑10個道地常用語塊(phrase)、繁中解釋(meaning)、實用英文例句(example)、出現開始秒數(start)。"
+prompt = f"""這是整整120.0秒的英文Podcast音檔（{episode_title}）。請極度精確對齊音檔真實時間軸（0.0秒至120.0秒），絕對不可時間漂移：
+1. subtitles：逐句聽寫英文(en)，標記該句人聲實際開始秒數(start)與結束秒數(end)，確保前後句時間連續不重疊且緊貼人聲，並附繁中翻譯(zh)。
+2. chunks：挑選10個最實用的口語語塊(phrase)，附上繁中解釋(meaning)、實用英文例句(example)，並填入該語塊在音檔中所屬整句話的開始秒數(start)與結束秒數(end)。"""
 
-all_models = [m.name.replace("models/", "") for m in client.models.list() if "gemini" in m.name.lower() and "flash" in m.name.lower()]
-priority = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3-flash-preview", "gemini-flash-latest"]
-candidates = [m for m in priority if m in all_models] + [m for m in all_models if m not in priority]
-
+# 優先使用音訊時間軸對齊最準確的標準版 Flash 模型（避開時間容易飄移的 lite 版）
+priority = ["gemini-2.5-flash", "gemini-3-flash-preview", "gemini-flash-latest", "gemini-2.5-flash-lite"]
 response = None
-for m_name in candidates:
+for m_name in priority:
     try:
-        print(f"嘗試模型：{m_name}")
+        print(f"嘗試精準模型：{m_name}")
         response = client.models.generate_content(
             model=m_name,
             contents=[uploaded, prompt],
@@ -112,7 +107,7 @@ for m_name in candidates:
         )
         break
     except Exception as e:
-        print(f"切換模型... ({e})")
+        print(f"切換備援模型... ({e})")
         time.sleep(2)
 
 if not response:
@@ -123,7 +118,6 @@ res_json["title"] = episode_title
 with open(f"episodes/{ep_id}.json", "w", encoding="utf-8") as f:
     json.dump(res_json, f, ensure_ascii=False, indent=2)
 
-# 更新目錄並只保留最新 15 集
 index_list.insert(0, {"id": ep_id, "title": episode_title})
 while len(index_list) > MAX_EPISODES:
     old = index_list.pop()
@@ -134,4 +128,4 @@ while len(index_list) > MAX_EPISODES:
 
 with open("index.json", "w", encoding="utf-8") as f:
     json.dump(index_list, f, ensure_ascii=False, indent=2)
-print("更新完成！")
+print("精準版教材更新完成！")
