@@ -2,13 +2,18 @@ import os
 import json
 import subprocess
 import urllib.request
+import urllib.parse
 import xml.etree.ElementTree as ET
 from google import genai
 from pydantic import BaseModel
 
-# 1. 設定 All Ears English 公開 RSS 與過濾條件
-RSS_URL = "https://megaphone.fm"
-print("正在讀取 Podcast RSS...")
+# 1. 透過 Apple 官方 iTunes API 自動取得 All Ears English 最新官方 RSS 網址
+print("正在向 Apple 官方查詢 Podcast RSS 網址...")
+search_url = "https://apple.com"
+search_res = json.loads(urllib.request.urlopen(search_url).read().decode('utf-8'))
+RSS_URL = search_res['results'][0]['feedUrl']
+print(f"成功取得官方 RSS：{RSS_URL}")
+
 req = urllib.request.Request(RSS_URL, headers={'User-Agent': 'Mozilla/5.0'})
 xml_data = urllib.request.urlopen(req).read()
 root = ET.fromstring(xml_data)
@@ -17,7 +22,8 @@ audio_url = None
 episode_title = ""
 
 for item in root.findall('./channel/item'):
-    title = item.find('title').text or ""
+    title_el = item.find('title')
+    title = title_el.text if (title_el is not None and title_el.text) else ""
     # 跳過訂閱者專屬與 5 分鐘測驗集數
     if "Quiz" in title or "subscribers" in title.lower():
         continue
@@ -27,7 +33,10 @@ for item in root.findall('./channel/item'):
         audio_url = enclosure.get('url')
         break
 
-print(f"選中單集：{episode_title}")
+if not audio_url:
+    raise RuntimeError("在 RSS 中找不到公開的音檔連結，請檢查節目清單。")
+
+print(f"成功選中單集：{episode_title}")
 
 # 2. 下載音檔並直接用 ffmpeg 截取精華 2 分鐘 (從第 2 分 30 秒切到 4 分 30 秒)
 print("正在下載並切割 2 分鐘音檔...")
