@@ -94,7 +94,11 @@
     .chunk-phrase { font-size: 18px; font-weight: 700; color: var(--primary); flex: 1; }
     .chunk-btns { display: flex; gap: 4px; flex-shrink: 0; }
     .chunk-meaning { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
-    .chunk-example { font-size: 14px; color: #475569; background: #f1f5f9; padding: 8px 10px; border-radius: 8px; }
+    .chunk-example { font-size: 14px; color: #475569; background: #f1f5f9; padding: 8px 10px; border-radius: 8px; display: flex; flex-direction: column; gap: 8px; }
+.chunk-example.ex-looping { background: #dcfce7; border: 1px solid #22c55e; }
+.ex-btns { display: flex; gap: 6px; }
+.ex-loop-on { background: #16a34a !important; color: #fff !important; border-color: #16a34a !important; }
+
   </style>
 </head>
 <body>
@@ -305,13 +309,67 @@
               '<button class="chunk-loop-btn" onclick="toggleChunkLoop(' + i + ')">🔁 重複</button>' +
             '</div>' +
           '</div>' +
-          '<div class="chunk-meaning">' + (c.meaning || '') + '</div>' +
-          '<div class="chunk-example">例句：' + (c.example || '') + '</div>';
+                    '<div class="chunk-meaning">' + (c.meaning || '') + '</div>' +
+          '<div class="chunk-example" id="ex-box-' + i + '">' +
+            '<div>例句：' + (c.example || '') + '</div>' +
+            '<div class="ex-btns">' +
+              '<button onclick="speakExample(' + i + ', false)">🔊 念例句</button>' +
+              '<button id="ex-loop-btn-' + i + '" onclick="toggleExampleLoop(' + i + ')">🔁 重複例句</button>' +
+            '</div>' +
+          '</div>';
+
         container.appendChild(card);
       });
     }
 
-    function playChunkOnce(idx) {
+        var loopingExIdx = -1;
+
+    function stopExampleLoop() {
+      loopingExIdx = -1;
+      window.speechSynthesis.cancel();
+      document.querySelectorAll('.chunk-example').forEach(function(el) { el.classList.remove('ex-looping'); });
+      document.querySelectorAll('[id^="ex-loop-btn-"]').forEach(function(b) {
+        b.classList.remove('ex-loop-on');
+        b.textContent = '🔁 重複例句';
+      });
+    }
+
+    function speakExample(idx, isLoop) {
+      var c = chunksData.at(idx);
+      if (!c || !c.example) return;
+      player.pause();
+      clearLock();
+      window.speechSynthesis.cancel();
+      var utter = new SpeechSynthesisUtterance(c.example);
+      utter.lang = 'en-US';
+      utter.rate = speeds.at(speedIdx) || 1.0;
+      utter.onend = function() {
+        if (isLoop && loopingExIdx === idx) {
+          setTimeout(function() {
+            if (loopingExIdx === idx) speakExample(idx, true);
+          }, 700);
+        }
+      };
+      window.speechSynthesis.speak(utter);
+    }
+
+    function toggleExampleLoop(idx) {
+      if (loopingExIdx === idx) {
+        stopExampleLoop();
+        return;
+      }
+      stopExampleLoop();
+      loopingExIdx = idx;
+      var box = document.getElementById('ex-box-' + idx);
+      var btn = document.getElementById('ex-loop-btn-' + idx);
+      if (box) box.classList.add('ex-looping');
+      if (btn) {
+        btn.classList.add('ex-loop-on');
+        btn.textContent = '⏹ 停止重複';
+      }
+      speakExample(idx, true);
+    }
+
       clearLock();
       var c = chunksData.at(idx);
       if (!c) return;
