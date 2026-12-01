@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>每日 2 分鐘英語聽說循環機</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-light: #eff6ff;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 40px;
+    }
+    .header {
+      background: var(--card);
+      padding: 16px;
+      border-bottom: 1px solid #e2e8f0;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    }
+    .title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0 0 10px 0;
+      line-height: 1.4;
+      color: #0f172a;
+    }
+    audio {
+      width: 100%;
+      height: 40px;
+      margin-bottom: 10px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .btn-group {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    button {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #334155;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    button.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    #word-toast {
+      margin-top: 10px;
+      padding: 10px 12px;
+      background: #fef9c3;
+      border: 1px solid #fde047;
+      border-radius: 8px;
+      font-size: 14px;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .tabs {
+      display: flex;
+      margin: 14px 16px 0;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 10px;
+    }
+    .tab {
+      flex: 1;
+      text-align: center;
+      padding: 8px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      color: #475569;
+    }
+    .tab.active {
+      background: #fff;
+      color: var(--primary);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 12px 16px;
+    }
+    .sub-line {
+      background: var(--card);
+      padding: 14px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      border: 2px solid transparent;
+      transition: all 0.2s;
+      cursor: pointer;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    }
+    .sub-line.active {
+      border-color: var(--primary);
+      background: var(--primary-light);
+    }
+    .en-text {
+      font-size: 17px;
+      line-height: 1.6;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .word {
+      display: inline-block;
+      padding: 0 2px;
+      border-radius: 4px;
+    }
+    .word:hover, .word:active {
+      background: #fde047;
+      color: #000;
+    }
+    .zh-text {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .hidden { display: none !important; }
+    .chunk-card {
+      background: var(--card);
+      padding: 16px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      border-left: 4px solid var(--primary);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+    .chunk-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .chunk-phrase {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .chunk-meaning {
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .chunk-example {
+      font-size: 14px;
+      color: #475569;
+      background: #f1f5f9;
+      padding: 8px 10px;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="title" id="ep-title">載入最新課程中...</div>
+    <audio id="player" controls loop src="audio.mp3"></audio>
+
+    <div class="controls">
+      <div class="btn-group" id="mode-btns">
+        <button class="active" data-mode="both">中英</button>
+        <button data-mode="en">純英</button>
+        <button data-mode="zh">純中</button>
+        <button data-mode="hide">隱藏</button>
+      </div>
+      <div class="btn-group">
+        <button id="speed-btn">1.0x</button>
+        <button id="loop-btn" class="active">🔁 循環開</button>
+      </div>
+    </div>
+
+    <div id="word-toast">
+      <span id="word-info">點擊單字可聽發音與查詢</span>
+      <button onclick="document.getElementById('word-toast').style.display='none'">✕</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('subs', this)">🎧 同步字幕跟讀</div>
+    <div class="tab" onclick="switchTab('chunks', this)">💡 10 個常用語塊</div>
+  </div>
+
+  <div class="container" id="subs-view"></div>
+  <div class="container hidden" id="chunks-view"></div>
+
+  <script>
+    const player = document.getElementById('player');
+    let subtitles = [];
+    let currentMode = 'both';
+    const speeds = [1.0, 0.85, 0.75, 1.2];
+    let speedIdx = 0;
+
+    // 載入每日自動生成的 data.json
+    fetch('data.json?t=' + Date.now())
+      .then(r => r.json())
+      .then(data => {
+        document.getElementById('ep-title').textContent = data.title || '每日 2 分鐘英語聽說';
+        subtitles = data.subtitles || [];
+        renderSubtitles();
+        renderChunks(data.chunks || []);
+      })
+      .catch(() => {
+        document.getElementById('ep-title').textContent = '尚未生成教材，請先執行 GitHub Actions';
+      });
+
+    // 渲染同步字幕（支援單字點擊發音＋查詢）
+    function renderSubtitles() {
+      const container = document.getElementById('subs-view');
+      container.innerHTML = '';
+      subtitles.forEach((line, idx) => {
+        const div = document.createElement('div');
+        div.className = 'sub-line';
+        div.id = 'sub-' + idx;
+        div.onclick = (e) => {
+          if (!e.target.classList.contains('word')) {
+            player.currentTime = line.start;
+            player.play();
+          }
+        };
+
+        const enDiv = document.createElement('div');
+        enDiv.className = 'en-text';
+        line.en.split(/\s+/).forEach(w => {
+          const span = document.createElement('span');
+          span.className = 'word';
+          span.textContent = w + ' ';
+          span.onclick = (e) => {
+            e.stopPropagation();
+            lookupAndSpeak(w);
+          };
+          enDiv.appendChild(span);
+        });
+
+        const zhDiv = document.createElement('div');
+        zhDiv.className = 'zh-text';
+        zhDiv.textContent = line.zh;
+
+        div.appendChild(enDiv);
+        div.appendChild(zhDiv);
+        container.appendChild(div);
+      });
+      applySubtitleMode();
+    }
+
+    // 渲染 10 個常用語塊
+    function renderChunks(chunks) {
+      const container = document.getElementById('chunks-view');
+      container.innerHTML = '';
+      chunks.forEach((c, i) => {
+        const card = document.createElement('div');
+        card.className = 'chunk-card';
+        card.innerHTML = `
+          <div class="chunk-header">
+            <span class="chunk-phrase">${i + 1}. ${c.phrase}</span>
+            <button onclick="jumpTo(${c.start})">▶ 聽原音 (${Math.floor(c.start)}s)</button>
+          </div>
+          <div class="chunk-meaning">${c.meaning}</div>
+          <div class="chunk-example">例句：${c.example}</div>
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function jumpTo(sec) {
+      player.currentTime = sec;
+      player.play();
+    }
+
+    // 播放進度同步反白目前念到的句子
+    player.addEventListener('timeupdate', () => {
+      const t = player.currentTime;
+      subtitles.forEach((line, idx) => {
+        const el = document.getElementById('sub-' + idx);
+        if (!el) return;
+        if (t >= line.start && t <= line.end) {
+          if (!el.classList.contains('active')) {
+            el.classList.add('active');
+            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        } else {
+          el.classList.remove('active');
+        }
+      });
+    });
+
+    // 點擊單字：立即發音 + 查詢簡明中文
+    async function lookupAndSpeak(rawWord) {
+      const cleanWord = rawWord.replace(/[^a-zA-Z'-]/g, '');
+      if (!cleanWord) return;
+
+      // 1. 瀏覽器內建美式英語發音
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(cleanWord);
+      utter.lang = 'en-US';
+      utter.rate = 0.9;
+      window.speechSynthesis.speak(utter);
+
+      // 2. 顯示查詢狀態並呼叫免費翻譯接口
+      const toast = document.getElementById('word-toast');
+      const info = document.getElementById('word-info');
+      toast.style.display = 'flex';
+      info.innerHTML = `🔊 <b>${cleanWord}</b>：查詢解釋中...`;
+
+      try {
+        const res = await fetch(`https://translated.net{encodeURIComponent(cleanWord)}&langpair=en|zh-TW`);
+        const json = await res.json();
+        const zh = json.responseData?.translatedText || '查無釋義';
+        info.innerHTML = `🔊 <b>${cleanWord}</b> ➔ ${zh}`;
+      } catch {
+        info.innerHTML = `🔊 <b>${cleanWord}</b>（已發音）`;
+      }
+    }
+
+    // 四種字幕模式切換
+    document.querySelectorAll('#mode-btns button').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('#mode-btns button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentMode = btn.dataset.mode;
+        applySubtitleMode();
+      };
+    });
+
+    function applySubtitleMode() {
+      document.querySelectorAll('.en-text').forEach(el => {
+        el.classList.toggle('hidden', currentMode === 'zh' || currentMode === 'hide');
+      });
+      document.querySelectorAll('.zh-text').forEach(el => {
+        el.classList.toggle('hidden', currentMode === 'en' || currentMode === 'hide');
+      });
+    }
+
+    // 語速與循環控制
+    document.getElementById('speed-btn').onclick = function() {
