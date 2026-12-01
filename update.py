@@ -1,8 +1,8 @@
 import os
 import json
+import subprocess
 import urllib.request
 import xml.etree.ElementTree as ET
-from pydub import AudioSegment
 from google import genai
 from pydantic import BaseModel
 
@@ -29,19 +29,17 @@ for item in root.findall('./channel/item'):
 
 print(f"選中單集：{episode_title}")
 
-# 2. 下載音檔並截取精華 2 分鐘 (從第 2 分 30 秒切到 4 分 30 秒，避開開頭閒聊與廣告)
+# 2. 下載音檔並直接用 ffmpeg 截取精華 2 分鐘 (從第 2 分 30 秒切到 4 分 30 秒)
 print("正在下載並切割 2 分鐘音檔...")
-urllib.request.urlretrieve(audio_url, "full_episode.mp3")
-sound = AudioSegment.from_mp3("full_episode.mp3")
+audio_req = urllib.request.Request(audio_url, headers={'User-Agent': 'Mozilla/5.0'})
+with urllib.request.urlopen(audio_req) as response, open("full_episode.mp3", "wb") as out_file:
+    out_file.write(response.read())
 
-start_ms = 150 * 1000  # 02:30 (150秒)
-end_ms = 270 * 1000    # 04:30 (270秒)
-if len(sound) < end_ms:
-    start_ms = 0
-    end_ms = min(len(sound), 120 * 1000)
+subprocess.run([
+    "ffmpeg", "-y", "-ss", "150", "-t", "120",
+    "-i", "full_episode.mp3", "-b:a", "96k", "audio.mp3"
+], check=True)
 
-clip = sound[start_ms:end_ms]
-clip.export("audio.mp3", format="mp3", bitrate="96k")
 os.remove("full_episode.mp3")  # 刪除原檔節省空間
 print("audio.mp3 切割完成！")
 
