@@ -195,7 +195,7 @@
     </div>
 
     <div id="word-toast">
-      <span id="word-info">點擊單字可聽發音與查詢</span>
+      <span id="word-info">點擊單字可單獨聆聽美式發音</span>
       <button onclick="document.getElementById('word-toast').style.display='none'">✕</button>
     </div>
   </div>
@@ -227,7 +227,7 @@
         renderChunks(data.chunks || []);
       })
       .catch(function(err) {
-        document.getElementById('ep-title').textContent = '資料讀取提示：' + err.message;
+        document.getElementById('ep-title').textContent = '資料讀取失敗：' + err.message + '（請確認倉庫內有 data.json）';
       });
 
     function renderSubtitles() {
@@ -253,7 +253,7 @@
           span.textContent = w + ' ';
           span.onclick = function(e) {
             e.stopPropagation();
-            lookupAndSpeak(w);
+            speakWord(w);
           };
           enDiv.appendChild(span);
         });
@@ -308,30 +308,22 @@
       });
     });
 
-    function lookupAndSpeak(rawWord) {
+    function speakWord(rawWord) {
       var cleanWord = rawWord.replace(/[^a-zA-Z'-]/g, '');
       if (!cleanWord) return;
 
-      window.speechSynthesis.cancel();
-      var utter = new SpeechSynthesisUtterance(cleanWord);
-      utter.lang = 'en-US';
-      utter.rate = 0.9;
-      window.speechSynthesis.speak(utter);
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        var utter = new SpeechSynthesisUtterance(cleanWord);
+        utter.lang = 'en-US';
+        utter.rate = 0.85;
+        window.speechSynthesis.speak(utter);
+      }
 
       var toast = document.getElementById('word-toast');
       var info = document.getElementById('word-info');
       toast.style.display = 'flex';
-      info.innerHTML = '🔊 <b>' + cleanWord + '</b>：查詢解釋中...';
-
-      fetch('https://translated.net' + encodeURIComponent(cleanWord) + '&langpair=en|zh-TW')
-        .then(function(res) { return res.json(); })
-        .then(function(json) {
-          var zh = (json.responseData && json.responseData.translatedText) ? json.responseData.translatedText : '查無釋義';
-          info.innerHTML = '🔊 <b>' + cleanWord + '</b> ➔ ' + zh;
-        })
-        .catch(function() {
-          info.innerHTML = '🔊 <b>' + cleanWord + '</b>（已發音）';
-        });
+      info.innerHTML = '🔊 單字發音：<b>' + cleanWord + '</b>（再點一次可重聽）';
     }
 
     document.querySelectorAll('#mode-btns button').forEach(function(btn) {
@@ -348,3 +340,28 @@
         el.classList.toggle('hidden', currentMode === 'zh' || currentMode === 'hide');
       });
       document.querySelectorAll('.zh-text').forEach(function(el) {
+        el.classList.toggle('hidden', currentMode === 'en' || currentMode === 'hide');
+      });
+    }
+
+    document.getElementById('speed-btn').onclick = function() {
+      speedIdx = (speedIdx + 1) % speeds.length;
+      player.playbackRate = speeds[speedIdx];
+      this.textContent = speeds[speedIdx] + 'x';
+    };
+
+    document.getElementById('loop-btn').onclick = function() {
+      player.loop = !player.loop;
+      this.classList.toggle('active', player.loop);
+      this.textContent = player.loop ? '🔁 循環開' : '➡️ 單次播';
+    };
+
+    function switchTab(tab, el) {
+      document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+      el.classList.add('active');
+      document.getElementById('subs-view').classList.toggle('hidden', tab !== 'subs');
+      document.getElementById('chunks-view').classList.toggle('hidden', tab !== 'chunks');
+    }
+  </script>
+</body>
+</html>
