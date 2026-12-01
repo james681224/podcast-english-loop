@@ -95,9 +95,13 @@ prompt = f"""這是整整120.0秒的英文Podcast音檔（{episode_title}）。�
 2. chunks：挑選10個最實用的口語語塊(phrase)，附上繁中解釋(meaning)、實用英文例句(example)，並填入該語塊在音檔中所屬整句話的開始秒數(start)與結束秒數(end)。"""
 
 # 優先使用音訊時間軸對齊最準確的標準版 Flash 模型（避開時間容易飄移的 lite 版）
-priority = ["gemini-2.5-flash", "gemini-3-flash-preview", "gemini-flash-latest", "gemini-2.5-flash-lite"]
+all_models = [m.name.replace("models/", "") for m in client.models.list() if "gemini" in m.name.lower() and "flash" in m.name.lower()]
+std_models = [m for m in all_models if "lite" not in m.lower()]
+lite_models = [m for m in all_models if "lite" in m.lower()]
+candidates = std_models + lite_models
 response = None
-for m_name in priority:
+for m_name in candidates:
+
     try:
         print(f"嘗試精準模型：{m_name}")
         response = client.models.generate_content(
