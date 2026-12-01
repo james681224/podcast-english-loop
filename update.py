@@ -2,46 +2,57 @@ import os
 import json
 import subprocess
 import urllib.request
-import urllib.parse
 import xml.etree.ElementTree as ET
 from google import genai
 from pydantic import BaseModel
 
-# 1. 透過 Apple 官方 iTunes API 自動取得 All Ears English 最新官方 RSS 網址
-print("正在向 Apple 官方查詢 Podcast RSS 網址...")
-search_url = "https://apple.com"
-search_res = json.loads(urllib.request.urlopen(search_url).read().decode('utf-8'))
-RSS_URL = search_res['results'][0]['feedUrl']
-print(f"成功取得官方 RSS：{RSS_URL}")
+# 1. All Ears English 官方最新 RSS 備援清單（自動輪詢直到抓到最新單集）
+RSS_URLS = [
+    "https://libsyn.com",
+    "https://megaphone.fm",
+    "https://allearsenglish.com"
+]
 
-req = urllib.request.Request(RSS_URL, headers={'User-Agent': 'Mozilla/5.0'})
-xml_data = urllib.request.urlopen(req).read()
-root = ET.fromstring(xml_data)
+HEADERS = {
+    'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+    'Accept': 'application/rss+xml, application/xml, text/xml, */*'
+}
 
 audio_url = None
 episode_title = ""
 
-for item in root.findall('./channel/item'):
-    title_el = item.find('title')
-    title = title_el.text if (title_el is not None and title_el.text) else ""
-    # 跳過訂閱者專屬與 5 分鐘測驗集數
-    if "Quiz" in title or "subscribers" in title.lower():
-        continue
-    enclosure = item.find('enclosure')
-    if enclosure is not None and enclosure.get('url'):
-        episode_title = title
-        audio_url = enclosure.get('url')
-        break
+for rss_url in RSS_URLS:
+    try:
+        print(f"正在嘗試讀取 RSS：{rss_url}")
+        req = urllib.request.Request(rss_url, headers=HEADERS)
+        xml_data = urllib.request.urlopen(req, timeout=15).read()
+        root = ET.fromstring(xml_data)
+
+        for item in root.findall('./channel/item'):
+            title_el = item.find('title')
+            title = title_el.text.strip() if (title_el is not None and title_el.text) else ""
+            # 跳過訂閱者專屬與 5 分鐘測驗集數
+            if "Quiz" in title or "subscribers" in title.lower():
+                continue
+            enclosure = item.find('enclosure')
+            if enclosure is not None and enclosure.get('url'):
+                episode_title = title
+                audio_url = enclosure.get('url')
+                break
+        if audio_url:
+            break
+    except Exception as e:
+        print(f"此來源讀取失敗，切換下一個來源... ({e})")
 
 if not audio_url:
-    raise RuntimeError("在 RSS 中找不到公開的音檔連結，請檢查節目清單。")
+    raise RuntimeError("所有官方 RSS 來源皆無法取得公開音檔連結。")
 
 print(f"成功選中單集：{episode_title}")
 
 # 2. 下載音檔並直接用 ffmpeg 截取精華 2 分鐘 (從第 2 分 30 秒切到 4 分 30 秒)
 print("正在下載並切割 2 分鐘音檔...")
-audio_req = urllib.request.Request(audio_url, headers={'User-Agent': 'Mozilla/5.0'})
-with urllib.request.urlopen(audio_req) as response, open("full_episode.mp3", "wb") as out_file:
+audio_req = urllib.request.Request(audio_url, headers=HEADERS)
+with urllib.request.urlopen(audio_req, timeout=30) as response, open("full_episode.mp3", "wb") as out_file:
     out_file.write(response.read())
 
 subprocess.run([
