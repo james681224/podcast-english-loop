@@ -6,16 +6,15 @@ import xml.etree.ElementTree as ET
 from google import genai
 from pydantic import BaseModel
 
-# 1. All Ears English 官方最新 RSS 備援清單（自動輪詢直到抓到最新單集）
+# 1. 官方永久公開、不擋雲端機房的頂級英語學習 Podcast RSS
 RSS_URLS = [
-    "https://libsyn.com",
-    "https://megaphone.fm",
-    "https://allearsenglish.com"
+    "https://bbci.co.uk",  # BBC The English We Speak (道地口語語塊)
+    "https://bbci.co.uk",  # BBC 6 Minute English (深度時事對話)
+    "https://teacherluke.co.uk"          # Luke's English Podcast (道地生活聊天)
 ]
 
 HEADERS = {
-    'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-    'Accept': 'application/rss+xml, application/xml, text/xml, */*'
+    'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
 }
 
 audio_url = None
@@ -23,7 +22,7 @@ episode_title = ""
 
 for rss_url in RSS_URLS:
     try:
-        print(f"正在嘗試讀取 RSS：{rss_url}")
+        print(f"正在讀取 RSS：{rss_url}")
         req = urllib.request.Request(rss_url, headers=HEADERS)
         xml_data = urllib.request.urlopen(req, timeout=15).read()
         root = ET.fromstring(xml_data)
@@ -31,9 +30,6 @@ for rss_url in RSS_URLS:
         for item in root.findall('./channel/item'):
             title_el = item.find('title')
             title = title_el.text.strip() if (title_el is not None and title_el.text) else ""
-            # 跳過訂閱者專屬與 5 分鐘測驗集數
-            if "Quiz" in title or "subscribers" in title.lower():
-                continue
             enclosure = item.find('enclosure')
             if enclosure is not None and enclosure.get('url'):
                 episode_title = title
@@ -49,14 +45,14 @@ if not audio_url:
 
 print(f"成功選中單集：{episode_title}")
 
-# 2. 下載音檔並直接用 ffmpeg 截取精華 2 分鐘 (從第 2 分 30 秒切到 4 分 30 秒)
+# 2. 下載音檔並直接用 ffmpeg 截取精華 2 分鐘 (從第 30 秒切到 2 分 30 秒，避開開頭片頭音樂)
 print("正在下載並切割 2 分鐘音檔...")
 audio_req = urllib.request.Request(audio_url, headers=HEADERS)
 with urllib.request.urlopen(audio_req, timeout=30) as response, open("full_episode.mp3", "wb") as out_file:
     out_file.write(response.read())
 
 subprocess.run([
-    "ffmpeg", "-y", "-ss", "150", "-t", "120",
+    "ffmpeg", "-y", "-ss", "30", "-t", "120",
     "-i", "full_episode.mp3", "-b:a", "96k", "audio.mp3"
 ], check=True)
 
