@@ -2,34 +2,26 @@ name: Daily Podcast English Lesson
 
 on:
   schedule:
-    - cron: '0 0 * * *'  # 每天台灣時間早上 8:00 自動執行
-  workflow_dispatch:     # 允許我們隨時手動按按鈕執行測試
+    - cron: '0 0 * * *'
+  workflow_dispatch:
 
 permissions:
-  contents: write        # 允許機器人把切好的 audio.mp3 和 data.json 存回倉庫
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: 1. 取得倉庫最新檔案
-        uses: actions/checkout@v4
-
-      - name: 2. 安裝音檔切割工具 (ffmpeg) 與 Python
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg
-          pip install pydub google-genai pydantic
-
-      - name: 3. 執行 Python 抓取並生成教材
-        env:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          pip install google-genai pydantic
+      - env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: python update.py
-
-      - name: 4. 自動存回 GitHub 倉庫
-        run: |
+      - run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"
-          git add audio.mp3 data.json
-          git commit -m "Auto update daily English lesson" || exit 0
+          git add -A
+          git commit -m "Auto update podcast episodes" || exit 0
           git push
