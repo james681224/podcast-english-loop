@@ -63,7 +63,6 @@
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      transition: all 0.15s;
     }
     button.active {
       background: var(--primary);
@@ -114,7 +113,6 @@
       border-radius: 12px;
       margin-bottom: 10px;
       border: 2px solid transparent;
-      transition: all 0.2s;
       cursor: pointer;
       box-shadow: 0 1px 3px rgba(0,0,0,0.03);
     }
@@ -156,6 +154,7 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 6px;
+      gap: 8px;
     }
     .chunk-phrase {
       font-size: 18px;
@@ -210,56 +209,58 @@
   <div class="container hidden" id="chunks-view"></div>
 
   <script>
-    const player = document.getElementById('player');
-    let subtitles = [];
-    let currentMode = 'both';
-    const speeds = [1.0, 0.85, 0.75, 1.2];
-    let speedIdx = 0;
+    var player = document.getElementById('player');
+    var subtitles = [];
+    var currentMode = 'both';
+    var speeds = [1.0, 0.85, 0.75, 1.2];
+    var speedIdx = 0;
 
-    // 載入每日自動生成的 data.json
     fetch('data.json?t=' + Date.now())
-      .then(r => r.json())
-      .then(data => {
+      .then(function(r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function(data) {
         document.getElementById('ep-title').textContent = data.title || '每日 2 分鐘英語聽說';
         subtitles = data.subtitles || [];
         renderSubtitles();
         renderChunks(data.chunks || []);
       })
-      .catch(() => {
-        document.getElementById('ep-title').textContent = '尚未生成教材，請先執行 GitHub Actions';
+      .catch(function(err) {
+        document.getElementById('ep-title').textContent = '資料讀取提示：' + err.message;
       });
 
-    // 渲染同步字幕（支援單字點擊發音＋查詢）
     function renderSubtitles() {
-      const container = document.getElementById('subs-view');
+      var container = document.getElementById('subs-view');
       container.innerHTML = '';
-      subtitles.forEach((line, idx) => {
-        const div = document.createElement('div');
+      subtitles.forEach(function(line, idx) {
+        var div = document.createElement('div');
         div.className = 'sub-line';
         div.id = 'sub-' + idx;
-        div.onclick = (e) => {
+        div.onclick = function(e) {
           if (!e.target.classList.contains('word')) {
-            player.currentTime = line.start;
+            player.currentTime = Number(line.start) || 0;
             player.play();
           }
         };
 
-        const enDiv = document.createElement('div');
+        var enDiv = document.createElement('div');
         enDiv.className = 'en-text';
-        line.en.split(/\s+/).forEach(w => {
-          const span = document.createElement('span');
+        var words = String(line.en || '').split(/\s+/);
+        words.forEach(function(w) {
+          var span = document.createElement('span');
           span.className = 'word';
           span.textContent = w + ' ';
-          span.onclick = (e) => {
+          span.onclick = function(e) {
             e.stopPropagation();
             lookupAndSpeak(w);
           };
           enDiv.appendChild(span);
         });
 
-        const zhDiv = document.createElement('div');
+        var zhDiv = document.createElement('div');
         zhDiv.className = 'zh-text';
-        zhDiv.textContent = line.zh;
+        zhDiv.textContent = line.zh || '';
 
         div.appendChild(enDiv);
         div.appendChild(zhDiv);
@@ -268,21 +269,20 @@
       applySubtitleMode();
     }
 
-    // 渲染 10 個常用語塊
     function renderChunks(chunks) {
-      const container = document.getElementById('chunks-view');
+      var container = document.getElementById('chunks-view');
       container.innerHTML = '';
-      chunks.forEach((c, i) => {
-        const card = document.createElement('div');
+      chunks.forEach(function(c, i) {
+        var card = document.createElement('div');
         card.className = 'chunk-card';
-        card.innerHTML = `
-          <div class="chunk-header">
-            <span class="chunk-phrase">${i + 1}. ${c.phrase}</span>
-            <button onclick="jumpTo(${c.start})">▶ 聽原音 (${Math.floor(c.start)}s)</button>
-          </div>
-          <div class="chunk-meaning">${c.meaning}</div>
-          <div class="chunk-example">例句：${c.example}</div>
-        `;
+        var sec = Math.floor(Number(c.start) || 0);
+        card.innerHTML =
+          '<div class="chunk-header">' +
+            '<span class="chunk-phrase">' + (i + 1) + '. ' + (c.phrase || '') + '</span>' +
+            '<button onclick="jumpTo(' + (Number(c.start) || 0) + ')">▶ 聽原音 (' + sec + 's)</button>' +
+          '</div>' +
+          '<div class="chunk-meaning">' + (c.meaning || '') + '</div>' +
+          '<div class="chunk-example">例句：' + (c.example || '') + '</div>';
         container.appendChild(card);
       });
     }
@@ -292,11 +292,10 @@
       player.play();
     }
 
-    // 播放進度同步反白目前念到的句子
-    player.addEventListener('timeupdate', () => {
-      const t = player.currentTime;
-      subtitles.forEach((line, idx) => {
-        const el = document.getElementById('sub-' + idx);
+    player.addEventListener('timeupdate', function() {
+      var t = player.currentTime;
+      subtitles.forEach(function(line, idx) {
+        var el = document.getElementById('sub-' + idx);
         if (!el) return;
         if (t >= line.start && t <= line.end) {
           if (!el.classList.contains('active')) {
@@ -309,52 +308,43 @@
       });
     });
 
-    // 點擊單字：立即發音 + 查詢簡明中文
-    async function lookupAndSpeak(rawWord) {
-      const cleanWord = rawWord.replace(/[^a-zA-Z'-]/g, '');
+    function lookupAndSpeak(rawWord) {
+      var cleanWord = rawWord.replace(/[^a-zA-Z'-]/g, '');
       if (!cleanWord) return;
 
-      // 1. 瀏覽器內建美式英語發音
       window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(cleanWord);
+      var utter = new SpeechSynthesisUtterance(cleanWord);
       utter.lang = 'en-US';
       utter.rate = 0.9;
       window.speechSynthesis.speak(utter);
 
-      // 2. 顯示查詢狀態並呼叫免費翻譯接口
-      const toast = document.getElementById('word-toast');
-      const info = document.getElementById('word-info');
+      var toast = document.getElementById('word-toast');
+      var info = document.getElementById('word-info');
       toast.style.display = 'flex';
-      info.innerHTML = `🔊 <b>${cleanWord}</b>：查詢解釋中...`;
+      info.innerHTML = '🔊 <b>' + cleanWord + '</b>：查詢解釋中...';
 
-      try {
-        const res = await fetch(`https://translated.net{encodeURIComponent(cleanWord)}&langpair=en|zh-TW`);
-        const json = await res.json();
-        const zh = json.responseData?.translatedText || '查無釋義';
-        info.innerHTML = `🔊 <b>${cleanWord}</b> ➔ ${zh}`;
-      } catch {
-        info.innerHTML = `🔊 <b>${cleanWord}</b>（已發音）`;
-      }
+      fetch('https://translated.net' + encodeURIComponent(cleanWord) + '&langpair=en|zh-TW')
+        .then(function(res) { return res.json(); })
+        .then(function(json) {
+          var zh = (json.responseData && json.responseData.translatedText) ? json.responseData.translatedText : '查無釋義';
+          info.innerHTML = '🔊 <b>' + cleanWord + '</b> ➔ ' + zh;
+        })
+        .catch(function() {
+          info.innerHTML = '🔊 <b>' + cleanWord + '</b>（已發音）';
+        });
     }
 
-    // 四種字幕模式切換
-    document.querySelectorAll('#mode-btns button').forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll('#mode-btns button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('#mode-btns button').forEach(function(btn) {
+      btn.onclick = function() {
+        document.querySelectorAll('#mode-btns button').forEach(function(b) { b.classList.remove('active'); });
         btn.classList.add('active');
-        currentMode = btn.dataset.mode;
+        currentMode = btn.getAttribute('data-mode');
         applySubtitleMode();
       };
     });
 
     function applySubtitleMode() {
-      document.querySelectorAll('.en-text').forEach(el => {
+      document.querySelectorAll('.en-text').forEach(function(el) {
         el.classList.toggle('hidden', currentMode === 'zh' || currentMode === 'hide');
       });
-      document.querySelectorAll('.zh-text').forEach(el => {
-        el.classList.toggle('hidden', currentMode === 'en' || currentMode === 'hide');
-      });
-    }
-
-    // 語速與循環控制
-    document.getElementById('speed-btn').onclick = function() {
+      document.querySelectorAll('.zh-text').forEach(function(el) {
