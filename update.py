@@ -1,16 +1,18 @@
 import os
 import json
+import time
 import subprocess
 import urllib.request
 import xml.etree.ElementTree as ET
 from google import genai
+from google.genai import types
 from pydantic import BaseModel
 
-# 1. 使用字串拼接組裝完整 RSS 網址（防止複製貼上時被自動縮短網域）
+# 1. 讀取 All Ears English 官方 RSS 抓最新公開單集
 RSS_URLS = [
-    "https://" + "feeds.megaphone.fm/allearsenglish",          # All Ears English
-    "https://" + "podcasts.files.bbci.co.uk/p02pc9zn.rss",     # BBC The English We Speak
-    "https://" + "podcasts.files.bbci.co.uk/p02pc9tn.rss"      # BBC 6 Minute English
+    "https://" + "feeds.megaphone.fm/allearsenglish",
+    "https://" + "podcasts.files.bbci.co.uk/p02pc9zn.rss",
+    "https://" + "podcasts.files.bbci.co.uk/p02pc9tn.rss"
 ]
 
 HEADERS = {
@@ -22,7 +24,7 @@ episode_title = ""
 
 for rss_url in RSS_URLS:
     try:
-        print(f"正在讀取完整 RSS：{rss_url}")
+        print(f"正在讀取 RSS：{rss_url}")
         req = urllib.request.Request(rss_url, headers=HEADERS)
         xml_data = urllib.request.urlopen(req, timeout=15).read()
         root = ET.fromstring(xml_data)
@@ -40,14 +42,14 @@ for rss_url in RSS_URLS:
         if audio_url:
             break
     except Exception as e:
-        print(f"此來源讀取失敗，切換下一個來源... ({e})")
+        print(f"切換下一個來源... ({e})")
 
 if not audio_url:
-    raise RuntimeError("所有官方 RSS 來源皆無法取得公開音檔連結。")
+    raise RuntimeError("無法取得公開音檔連結。")
 
 print(f"成功選中單集：{episode_title}")
 
-# 2. 下載音檔並直接用 ffmpeg 截取精華 2 分鐘 (從第 90 秒切到 210 秒，避開開頭片頭)
+# 2. 下載音檔並直接用 ffmpeg 截取精華 2 分鐘 (去掉封面圖片，只留純音訊，上傳更快)
 print("正在下載並切割 2 分鐘音檔...")
 audio_req = urllib.request.Request(audio_url, headers=HEADERS)
 with urllib.request.urlopen(audio_req, timeout=30) as response, open("full_episode.mp3", "wb") as out_file:
@@ -55,7 +57,7 @@ with urllib.request.urlopen(audio_req, timeout=30) as response, open("full_episo
 
 subprocess.run([
     "ffmpeg", "-y", "-ss", "90", "-t", "120",
-    "-i", "full_episode.mp3", "-b:a", "96k", "audio.mp3"
+    "-i", "full_episode.mp3", "-vn", "-b:a", "64k", "audio.mp3"
 ], check=True)
 
 os.remove("full_episode.mp3")
@@ -79,44 +81,47 @@ class LessonData(BaseModel):
     subtitles: list[SubtitleLine]
     chunks: list[ChunkItem]
 
-# 4. 自動向帳號查詢目前可用的 Flash 模型，並進行聽寫與教學整理
-client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
-
-selected_model = "gemini-3-flash-preview"
-try:
-    available_models = [m.name.replace("models/", "") for m in client.models.list() if "flash" in m.name.lower()]
-    print(f"帳號可用 Flash 模型清單：{available_models}")
-    # 優先挑選 3.x 或最新的 flash 模型
-    for candidate in ["gemini-3-flash-preview", "gemini-3.0-flash", "gemini-2.5-flash-preview-09-2025", "gemini-flash-latest"]:
-        if candidate in available_models:
-            selected_model = candidate
-            break
-    else:
-        if available_models:
-            selected_model = available_models[-1]
-except Exception as e:
-    print(f"查詢模型清單略過，使用預設值：{e}")
-
-print(f"正式使用模型：{selected_model}，正在處理音檔...")
+# 4. 上傳音檔並透過「多模型備援」快速生成（關閉自動痴等重試，遇塞車立刻換下一個模型）
+client = genai.Client(
+    api_key=os.environ["GEMINI_API_KEY"],
+    http_options=types.HttpOptions(timeout=60000)
+)
 uploaded_file = client.files.upload(file="audio.mp3")
 
 prompt = f"""
 這是一段 2 分鐘的英文 Podcast 節目（標題：{episode_title}）。
-請完成以下三項任務，並嚴格依照指定的 JSON 格式輸出：
-1. subtitles：逐句聽寫出音檔中每一句英文對話（en），給出精確的開始秒數（start，從 0.0 開始計算）與結束秒數（end），並附上自然流暢的繁體中文翻譯（zh）。
-2. chunks：從這段對話中挑選 10 個最道地、適合練習口說的「常用英文語塊（Chunks / 片語 / 句型）」，附上繁體中文解釋（meaning）、一句實用英文例句（example），以及該語塊在音檔中出現的開始秒數（start）。
+請完成以下任務並輸出 JSON：
+1. subtitles：逐句聽寫每一句英文對話（en），給出精確開始秒數（start，從 0.0 開始）與結束秒數（end），附上自然流暢的繁體中文翻譯（zh）。
+2. chunks：挑選 10 個最道地、適合練習口說的「常用英文語塊」，附上繁體中文解釋（meaning）、一句實用英文例句（example），以及該語塊出現的開始秒數（start）。
 """
 
-response = client.models.generate_content(
-    model=selected_model,
-    contents=[uploaded_file, prompt],
-    config={
-        "response_mime_type": "application/json",
-        "response_schema": LessonData,
-    },
-)
+# 動態取得帳號所有可用模型，依序嘗試直到成功
+all_models = [m.name.replace("models/", "") for m in client.models.list() if "gemini" in m.name.lower() and "flash" in m.name.lower()]
+priority = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3-flash-preview", "gemini-flash-latest"]
+candidates = [m for m in priority if m in all_models] + [m for m in all_models if m not in priority]
 
-# 5. 存成 data.json 供網頁讀取
+response = None
+for model_name in candidates:
+    try:
+        print(f"嘗試使用模型：{model_name}...")
+        response = client.models.generate_content(
+            model=model_name,
+            contents=[uploaded_file, prompt],
+            config={
+                "response_mime_type": "application/json",
+                "response_schema": LessonData,
+            },
+        )
+        print(f"模型 {model_name} 生成成功！")
+        break
+    except Exception as e:
+        print(f"模型 {model_name} 暫時無法使用 ({e})，2 秒後自動切換下一個模型...")
+        time.sleep(2)
+
+if not response:
+    raise RuntimeError("所有備援模型目前皆忙線中，請稍後再試。")
+
+# 5. 存成 data.json
 result_json = json.loads(response.text)
 result_json["title"] = episode_title
 
