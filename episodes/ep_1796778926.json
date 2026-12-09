@@ -1,0 +1,161 @@
+{
+  "title": "AEE 2735: Twist, Tear, Peel, or Pop?",
+  "subtitles": [
+    {
+      "start": 0.0,
+      "end": 4.8,
+      "en": "Do you spill a lot of things? Have you ever spilled something when you were opening it?",
+      "zh": "你常常打翻東西嗎？你有沒有在拆開東西時打翻過？"
+    },
+    {
+      "start": 4.8,
+      "end": 9.6,
+      "en": "Yes, I don't think it happens super often, but yeah, sometimes...",
+      "zh": "會啊，我覺得不算超常發生，但有時候會……"
+    },
+    {
+      "start": 9.6,
+      "end": 16.4,
+      "en": "Like if I open... so there's Trader Joe's by us. I don't know how often you shop at Trader Joe's.",
+      "zh": "像如果我打開……我們家附近有 Trader Joe's。我不知道你多久去逛一次 Trader Joe's。"
+    },
+    {
+      "start": 16.4,
+      "end": 18.8,
+      "en": "I haven't been in a while, but I do love it.",
+      "zh": "我有一陣子沒去了，但我的確很喜歡它。"
+    },
+    {
+      "start": 18.8,
+      "end": 26.0,
+      "en": "I love it! And they have this garlic sauce that, it's like when you make shawarma or like a gyro...",
+      "zh": "我很喜歡！他們有一款蒜醬，就像你做沙威瑪或希臘烤肉捲時用的一樣……"
+    },
+    {
+      "start": 26.0,
+      "end": 32.4,
+      "en": "There's a Pita Jungle where we live, puts garlic sauce on things, and so we found it at Trader Joe's. It's very similar.",
+      "zh": "我們住的地方有一家 Pita Jungle 會在食物上加蒜醬，所以我們在 Trader Joe's 找到了這款，非常相似。"
+    },
+    {
+      "start": 32.4,
+      "end": 41.2,
+      "en": "And the containers of it are super full, so when I go to peel the plastic that seals it shut, I have to be super careful...",
+      "zh": "而且它的包裝容器裝得超滿，所以當我要撕開密封膠膜時，我都得非常小心……"
+    },
+    {
+      "start": 41.2,
+      "end": 48.0,
+      "en": "Because it will like spit garlic sauce on me! And it smells very strong. It's like a really strong garlic sauce, so...",
+      "zh": "因為它會把蒜醬噴到我身上！而且味道非常濃。這是濃郁的蒜醬，所以……"
+    },
+    {
+      "start": 48.0,
+      "end": 52.0,
+      "en": "I would have to go shower if I got any of that on me, I think.",
+      "zh": "如果沾到身上，我想我就必須去洗澡了。"
+    },
+    {
+      "start": 52.0,
+      "end": 58.2,
+      "en": "Oh my gosh! That's funny. Yeah, I remember one time with yogurt, I think I even maybe talked about this on the show...",
+      "zh": "天啊！真好笑。對啊，我記得有一次拿優格，我想我甚至可能在節目裡聊過這個……"
+    },
+    {
+      "start": 58.2,
+      "end": 105.4,
+      "en": "I peeled it back and the whole thing splattered everywhere. I think we even did an episode about splattered and things like that.",
+      "zh": "我一撕開，整盒優格就濺得到處都是。我想我們甚至做過一集關於「濺出」之類話題的節目。"
+    },
+    {
+      "start": 105.4,
+      "end": 111.8,
+      "en": "You know what else has happened to me a lot, is when if like a soda bottle gets shaken...",
+      "zh": "你知道我還常遇到什麼嗎？就是如果汽水瓶被搖晃過……"
+    },
+    {
+      "start": 111.8,
+      "end": 116.8,
+      "en": "And I don't even realize and you open it and it sprays everywhere. That has definitely happened.",
+      "zh": "我甚至沒注意到，一打開就噴得到處都是，那絕對發生過。"
+    },
+    {
+      "start": 116.8,
+      "end": 120.0,
+      "en": "That happens all the time. That's exactly what I was thinking, the soda bottle.",
+      "zh": "那隨時都在發生。這完全是我剛才想到的，汽水瓶。"
+    }
+  ],
+  "chunks": [
+    {
+      "phrase": "spill a lot of things",
+      "meaning": "打翻很多東西",
+      "example": "I always spill a lot of things when I am in a hurry.",
+      "start": 0.0,
+      "end": 4.8
+    },
+    {
+      "phrase": "in a while",
+      "meaning": "好一陣子",
+      "example": "I haven't seen my cousins in a while.",
+      "start": 16.4,
+      "end": 18.8
+    },
+    {
+      "phrase": "super full",
+      "meaning": "裝得超級滿",
+      "example": "Be careful with the coffee cup because it is super full.",
+      "start": 32.4,
+      "end": 41.2
+    },
+    {
+      "phrase": "peel the plastic",
+      "meaning": "撕開塑膠膜/包裝",
+      "example": "You need to peel the plastic before putting the meal in the microwave.",
+      "start": 32.4,
+      "end": 41.2
+    },
+    {
+      "phrase": "super careful",
+      "meaning": "超級小心",
+      "example": "Please be super careful when carrying these fragile glasses.",
+      "start": 32.4,
+      "end": 41.2
+    },
+    {
+      "phrase": "spit ... on me",
+      "meaning": "噴到我身上",
+      "example": "The frying pan started to spit hot oil on me.",
+      "start": 41.2,
+      "end": 48.0
+    },
+    {
+      "phrase": "splattered everywhere",
+      "meaning": "濺得四處都是",
+      "example": "The paint splattered everywhere when the bucket fell.",
+      "start": 58.2,
+      "end": 105.4
+    },
+    {
+      "phrase": "gets shaken",
+      "meaning": "被搖晃",
+      "example": "Don't open the carbonated drink if it gets shaken.",
+      "start": 105.4,
+      "end": 111.8
+    },
+    {
+      "phrase": "sprays everywhere",
+      "meaning": "噴得到處都是",
+      "example": "The water hose leaked and sprayed everywhere in the garden.",
+      "start": 111.8,
+      "end": 116.8
+    },
+    {
+      "phrase": "happens all the time",
+      "meaning": "總是發生 / 屢見不鮮",
+      "example": "Don't worry about small mistakes; it happens all the time.",
+      "start": 116.8,
+      "end": 120.0
+    }
+  ]
+}
