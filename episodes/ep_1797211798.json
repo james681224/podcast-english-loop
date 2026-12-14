@@ -1,0 +1,167 @@
+{
+  "title": "AEE 2731: How to Tell Self Deprecating Stories in English with Martin Johnston",
+  "subtitles": [
+    {
+      "start": 0.0,
+      "end": 1.8,
+      "en": "Martin, that is really interesting.",
+      "zh": "馬丁，那真的很有趣。"
+    },
+    {
+      "start": 2.0,
+      "end": 5.0,
+      "en": "Yeah, I did that course a few years ago.",
+      "zh": "是的，我幾年前修過那門課程。"
+    },
+    {
+      "start": 5.0,
+      "end": 13.0,
+      "en": "Yeah, it was a very interesting course and hearing someone, this kind of goes into what we're talking about today.",
+      "zh": "對，那是門很有趣的課。聽別人談論……這剛好切入我們今天主題。"
+    },
+    {
+      "start": 13.0,
+      "end": 17.5,
+      "en": "It's a very difficult thing for me to hear someone talk about me like that.",
+      "zh": "聽到別人那樣談論我，對我來說是一件蠻尷尬的事。"
+    },
+    {
+      "start": 17.5,
+      "end": 24.0,
+      "en": "Yes, yeah, really difficult for me that was. But it sounded good. Thank you very much.",
+      "zh": "是的，那對我來說真的很難堪。不過聽起來很棒，非常感謝。"
+    },
+    {
+      "start": 24.0,
+      "end": 28.5,
+      "en": "For sure! Well, today we are here to talk about storytelling, but not just...",
+      "zh": "當然！今天我們在這裡要聊聊如何講故事，但不僅僅是……"
+    },
+    {
+      "start": 28.5,
+      "end": 36.0,
+      "en": "storytelling broadly, because I have a feeling our listeners have heard this talked about before,",
+      "zh": "廣義的說故事，因為我感覺我們的聽眾之前就聽過相關討論，"
+    },
+    {
+      "start": 36.0,
+      "end": 41.5,
+      "en": "but we're talking about how to tell self-deprecating stories and humor, right?",
+      "zh": "但我們今天要討論的是如何講自嘲的故事和展現自嘲幽默，對吧？"
+    },
+    {
+      "start": 41.5,
+      "end": 46.5,
+      "en": "So, what kind of stories do you lean towards? Like, tell me all the kinds... Let's start broad, Martin.",
+      "zh": "那麼，你傾向於講哪種故事呢？告訴我所有的類型……馬丁，我們先寬泛地聊起。"
+    },
+    {
+      "start": 46.5,
+      "end": 50.5,
+      "en": "Tell me all the kinds of stories you tend to tell. Do you use sarcasm?",
+      "zh": "告訴我你通常會講哪些類型的故事。你會使用反諷或挖苦嗎？"
+    },
+    {
+      "start": 50.5,
+      "end": 54.0,
+      "en": "Absolutely. That's definitely something...",
+      "zh": "當然會，那絕對是我會用的……"
+    },
+    {
+      "start": 54.0,
+      "end": 100.5,
+      "en": "I thought it was... cause it's difficult to know how you're seen around the world, but I thought sarcasm was seen as a British thing.",
+      "zh": "我以為……因為很難知道世人怎麼看你，但我以為挖苦/反諷被視為英國人的特性。"
+    },
+    {
+      "start": 100.5,
+      "end": 105.0,
+      "en": "I know British humor is always famous around the world.",
+      "zh": "我知道英式幽默在全世界一直很有名。"
+    },
+    {
+      "start": 105.0,
+      "end": 117.5,
+      "en": "I've never fully quite understood that one. Again, so being British, sort of knowing people are laughing at you, but not really understanding why is the thing for me on that one.",
+      "zh": "我從來沒有完全理解過這一點。作為英國人，知道大家在笑你卻不太明白為什麼笑，對我來說就是這種感覺。"
+    },
+    {
+      "start": 117.5,
+      "end": 120.0,
+      "en": "But as for what stories I tell, I would say, certainly in my podcast, one of the whole main things is relatable stories.",
+      "zh": "至於我講什麼故事，我會說，特別是在我的播客中，主軸之一就是引人共鳴的故事。"
+    }
+  ],
+  "chunks": [
+    {
+      "phrase": "go into",
+      "meaning": "深入討論；切入",
+      "example": "This video goes into the details of the new policy.",
+      "start": 5.0,
+      "end": 13.0
+    },
+    {
+      "phrase": "for sure",
+      "meaning": "當然；無庸置疑",
+      "example": "I will be there tomorrow for sure.",
+      "start": 24.0,
+      "end": 28.5
+    },
+    {
+      "phrase": "broadly",
+      "meaning": "廣義地；大致上",
+      "example": "Broadly speaking, the market is improving.",
+      "start": 28.5,
+      "end": 36.0
+    },
+    {
+      "phrase": "self-deprecating",
+      "meaning": "自嘲的；自謙的",
+      "example": "He has a very quiet, self-deprecating sense of humor.",
+      "start": 36.0,
+      "end": 41.5
+    },
+    {
+      "phrase": "lean towards",
+      "meaning": "傾向於；偏好",
+      "example": "I lean towards bright colors when picking out clothes.",
+      "start": 41.5,
+      "end": 46.5
+    },
+    {
+      "phrase": "tend to",
+      "meaning": "往往會；傾向於",
+      "example": "People tend to stay indoors during bad weather.",
+      "start": 46.5,
+      "end": 50.5
+    },
+    {
+      "phrase": "sarcasm",
+      "meaning": "反諷；挖苦",
+      "example": "Her speech was filled with heavy sarcasm.",
+      "start": 46.5,
+      "end": 50.5
+    },
+    {
+      "phrase": "around the world",
+      "meaning": "全世界；世界各地",
+      "example": "The brand is famous around the world.",
+      "start": 54.0,
+      "end": 100.5
+    },
+    {
+      "phrase": "laugh at",
+      "meaning": "嘲笑；因……而笑",
+      "example": "Don't laugh at someone when they make a mistake.",
+      "start": 105.0,
+      "end": 117.5
+    },
+    {
+      "phrase": "relatable stories",
+      "meaning": "能引發共鳴的故事",
+      "example": "Listeners prefer relatable stories from everyday life.",
+      "start": 117.5,
+      "end": 120.0
+    }
+  ]
+}
