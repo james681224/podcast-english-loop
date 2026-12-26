@@ -1,0 +1,155 @@
+{
+  "title": "AEE 2736: Are You Diving Into English or Just Scratching the Surface?",
+  "subtitles": [
+    {
+      "start": 0.0,
+      "end": 3.1,
+      "en": "Yes, yes. And I think every, you know...",
+      "zh": "是的，對啊。而且我覺得每個人，你知道..."
+    },
+    {
+      "start": 3.1,
+      "end": 11.2,
+      "en": "And I remember thinking, cause we got really into it for a little while, and I said, I wonder in a year from now, are we still going to be playing or will this just be one of those things that we did for a hot second?",
+      "zh": "我記得當時在想，因為我們有一陣子真的很沉迷，我就說，我想知道一年後我們是還會繼續玩，還是這只會是我們三分鐘熱度的其中一件事？"
+    },
+    {
+      "start": 11.2,
+      "end": 14.1,
+      "en": "And the answer is no, you're not playing anymore.",
+      "zh": "答案是不，你們已經不玩了。"
+    },
+    {
+      "start": 14.1,
+      "end": 15.5,
+      "en": "Not playing.",
+      "zh": "不玩了。"
+    },
+    {
+      "start": 15.5,
+      "end": 20.2,
+      "en": "Um, but I am learning something new. I don't know if I already said it. I'm learning how to make earrings.",
+      "zh": "嗯，不過我在學新東西。不知道我之前有沒有說過，我在學做耳環。"
+    },
+    {
+      "start": 20.2,
+      "end": 23.1,
+      "en": "Oh, very cool! Nice!",
+      "zh": "喔，太酷了！真棒！"
+    },
+    {
+      "start": 23.1,
+      "end": 33.5,
+      "en": "Yes, because I'm allergic to a lot of materials used for earrings, so I'm trying to make earrings that can work for my ears. And I'm having a lot of fun with it. I'm even working with making clay earrings and stuff like that.",
+      "zh": "是的，因為我對很多耳環材質過敏，所以我試著做適合我耳朵的耳環。而且我玩得很開心，我甚至還在試著做黏土耳環之類的東西。"
+    },
+    {
+      "start": 33.5,
+      "end": 37.8,
+      "en": "I'm curious, are your daughters' ears pierced?",
+      "zh": "我很好奇，你女兒們有穿耳洞嗎？"
+    },
+    {
+      "start": 37.8,
+      "end": 41.5,
+      "en": "Funny you should ask that. They are recently pierced.",
+      "zh": "你問得真巧，她們最近剛穿了耳洞。"
+    },
+    {
+      "start": 41.5,
+      "end": 57.2,
+      "en": "And today, this morning, right before we recorded, she had had apparently a hair stuck in it overnight. And so then we had to... It was a whole mess right before we recorded.",
+      "zh": "然後就在今天早上，我們錄音前不久，她的耳洞顯然卡了一根頭髮過夜。所以我們不得不... 在錄音前搞得一團糟。"
+    },
+    {
+      "start": 57.2,
+      "end": 63.5,
+      "en": "So they are pierced. It was not a pretty picture, and yes...",
+      "zh": "所以她們有穿耳洞。剛才那畫面可不太好看，對呀..."
+    },
+    {
+      "start": 63.5,
+      "end": 74.2,
+      "en": "Yeah, I'm curious what this is like around the world. I know piercings can be so cultural. For some people, they pierce children's ears very young, like when they're almost like new babies, right?",
+      "zh": "對啊，我很好奇世界各地這方面的情況如何。我知道穿洞文化差異很大。對某些人來說，她們很小就給孩子穿耳洞，比如幾乎還是剛出生的嬰兒時，對吧？"
+    },
+    {
+      "start": 74.2,
+      "end": 86.2,
+      "en": "Some people wait until much older. Some people get multiple piercings. So it's interesting how... you can't say like in the US we do this. It's very individual, I think.",
+      "zh": "有些人會等到大得多才穿，有些人會打好幾個耳洞。所以這很有趣... 你不能說在美國我們都這樣做，我覺得這因人而異。"
+    }
+  ],
+  "chunks": [
+    {
+      "phrase": "get into",
+      "meaning": "迷上；對...產生濃厚興趣",
+      "example": "We got really into playing board games during the winter.",
+      "start": 3.1,
+      "end": 11.2
+    },
+    {
+      "phrase": "for a hot second",
+      "meaning": "短暫的一陣子；三分鐘熱度",
+      "example": "I tried learning the guitar for a hot second, but I gave up.",
+      "start": 3.1,
+      "end": 11.2
+    },
+    {
+      "phrase": "be allergic to",
+      "meaning": "對...過敏",
+      "example": "She is allergic to peanuts and cannot eat this cake.",
+      "start": 23.1,
+      "end": 33.5
+    },
+    {
+      "phrase": "have fun with",
+      "meaning": "從...中獲得樂趣",
+      "example": "The kids are having a lot of fun with their new toys.",
+      "start": 23.1,
+      "end": 33.5
+    },
+    {
+      "phrase": "funny you should ask",
+      "meaning": "你問得真巧",
+      "example": "Funny you should ask that; I was just thinking about the same thing.",
+      "start": 37.8,
+      "end": 41.5
+    },
+    {
+      "phrase": "right before",
+      "meaning": "就在...之前",
+      "example": "He finished the report right before the deadline.",
+      "start": 41.5,
+      "end": 57.2
+    },
+    {
+      "phrase": "a whole mess",
+      "meaning": "一團糟",
+      "example": "The kitchen was a whole mess after we baked the cake.",
+      "start": 41.5,
+      "end": 57.2
+    },
+    {
+      "phrase": "not a pretty picture",
+      "meaning": "狼狽的場面；不討喜的景況",
+      "example": "When the storm hit the campsite, it was not a pretty picture.",
+      "start": 57.2,
+      "end": 63.5
+    },
+    {
+      "phrase": "around the world",
+      "meaning": "世界各地",
+      "example": "Different customs exist in countries around the world.",
+      "start": 63.5,
+      "end": 74.2
+    },
+    {
+      "phrase": "multiple piercings",
+      "meaning": "多個耳洞/穿孔",
+      "example": "She has multiple piercings on her left ear.",
+      "start": 74.2,
+      "end": 86.2
+    }
+  ]
+}
